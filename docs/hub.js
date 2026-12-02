@@ -198,7 +198,7 @@ function init() {
   $('#title').textContent = `${greeting()} ✦`;
   const s = stats();
   renderHero(s);
-  renderToday(s);
+  if (settings.data.showToday) renderToday(s);
   renderTiles(s);
   initPage({ land: '#hero' });
 }

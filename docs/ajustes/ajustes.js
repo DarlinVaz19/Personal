@@ -51,6 +51,12 @@ function renderBackup() {
   } else $('#storageInfo').textContent = `Usando unos ${used} KB.`;
 }
 
+function renderHomeView() {
+  const v = settings.data.showToday ? 'hoy' : 'iconos';
+  $('#homeView').innerHTML = [['iconos', 'Solo iconos'], ['hoy', 'Iconos + lista "Hoy"']].map(([id, n]) =>
+    `<button type="button" class="chip" data-home="${id}" aria-pressed="${v === id}">${n}</button>`).join('');
+}
+
 function renderPlanes() {
   const v = settings.data.planes === 'todos' ? 'todos' : 'fondo';
   $('#planes').innerHTML = [['fondo', 'Solo en el fondo'], ['todos', 'También despegues y aterrizajes']].map(([id, n]) =>
@@ -85,7 +91,7 @@ function pinSheet(mode) {
   });
 }
 
-function render() { renderThemes(); renderLock(); renderPlanes(); renderPhoto(); renderBackup(); }
+function render() { renderThemes(); renderLock(); renderHomeView(); renderPlanes(); renderPhoto(); renderBackup(); }
 
 async function exportJson() {
   settings.data.lastBackup = Date.now();
@@ -137,6 +143,15 @@ function bind() {
   $('#lockAdmin').addEventListener('click', (e) => {
     const b = e.target.closest('[data-lock]');
     if (b) pinSheet(b.dataset.lock);
+  });
+
+  $('#homeView').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-home]');
+    if (!b) return;
+    settings.data.showToday = b.dataset.home === 'hoy';
+    settings.save();
+    renderHomeView();
+    toast(settings.data.showToday ? 'Inicio mostrará la lista "Hoy"' : 'Inicio mostrará solo los iconos');
   });
 
   $('#planes').addEventListener('click', (e) => {
