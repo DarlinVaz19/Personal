@@ -37,6 +37,14 @@ function stats() {
   out.habitsDone = doneToday.length;
 
   out.mood = read('diario.v1')?.entries?.[today]?.mood || null;
+
+  // Próximo evento de hoy en la agenda
+  const ag = read('agenda.v1') || {};
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const todays = [...(ag.events || []), ...(ag.items || []).filter((x) => !x.done)].filter((e) => e.date === today);
+  const timedToday = todays.filter((e) => e.start && !e.allDay).sort((a, b) => a.start.localeCompare(b.start));
+  out.nextEvent = timedToday.find((e) => { const [h, m] = (e.end || e.start).split(':').map(Number); return h * 60 + m >= nowMin; }) || null;
+  out.todayCount = todays.length;
   out.shopping = (read('compras.v1')?.items || []).filter((i) => !i.done).length;
 
   const nights = read('sueno.v1')?.nights || {};
@@ -292,6 +300,7 @@ function renderTiles(s) {
     { href: 'habitos/', icon: 'mod_habitos', name: 'Hábitos', sub: s.habitsTotal ? `Hoy: ${s.habitsDone} de ${s.habitsTotal}` : 'Crea tus hábitos' },
     { href: 'diario/', icon: 'mod_diario', name: 'Mi día', sub: s.mood ? `Hoy: ${MOODS[s.mood]}` : '¿Cómo está tu cielo hoy?' },
     { href: 'compras/', icon: 'mod_compras', name: 'Compras', sub: s.shopping ? `${s.shopping} por comprar` : 'Tu lista de compras' },
+    { href: 'agenda/', icon: 'mod_agenda', name: 'Agenda', sub: s.nextEvent ? `${s.nextEvent.start} · ${s.nextEvent.title}` : s.todayCount ? `Hoy: ${s.todayCount} cosa${s.todayCount === 1 ? '' : 's'}` : 'Tu día organizado' },
     { href: 'fechas/', icon: 'mod_fechas', name: 'Countdown', sub: s.nextDate ? `${s.nextDate.name} · ${s.nextDate.when}` : 'Cumpleaños y eventos' },
     { href: 'sueno/', icon: 'mod_sueno', name: 'Sueño', sub: s.sleep ? `Anoche: ${Math.floor(s.sleep.minutes / 60)} h ${Math.round(s.sleep.minutes % 60)} min` : '¿Cómo dormiste?' },
   ];

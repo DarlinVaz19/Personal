@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agenda · Mi cielo</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#efe6f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi cielo">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="agenda.css">
+<script src="../shared/theme-early.js"></script>
+</head>
+<body class="no-tabbar">
+<header class="topbar">
+  <a class="home-btn" href="../" data-nav aria-label="Volver al inicio"><span data-icon="casa"></span></a>
+  <div class="titles">
+    <h1>Agenda</h1>
+    <p class="subtitle" id="subtitle"></p>
+  </div>
+</header>
+
+<main>
+  <div class="days" id="days"></div>
+  <section class="hero day-hero" id="hero" data-photo-card></section>
+  <div class="agenda-actions">
+    <button type="button" class="btn" id="importCal"><span data-icon="mod_agenda"></span>Importar calendario</button>
+    <button type="button" class="btn" id="addItem"><span data-icon="tab_nuevo"></span>Agregar pendiente</button>
+  </div>
+  <div class="timeline" id="timeline"></div>
+  <p class="muted small sync-info" id="syncInfo"></p>
+</main>
+
+<script src="../shared/icons.js"></script>
+<script src="../shared/core.js"></script>
+<script src="agenda.js"></script>
+</body>
+</html>

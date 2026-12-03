@@ -251,6 +251,17 @@ const ICONS = {
     <rect class="f o" x="10" y="21.5" width="12" height="5.5" rx="1.6"/>
     <path class="h o" d="${heart(16, 10, 2)}"/>`,
 
+  mod_agenda: () => `
+    <rect class="f o" x="4" y="6" width="22" height="22" rx="4"/>
+    <path class="a o" d="M4 10a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v2.5H4z"/>
+    <path class="l" d="M9.5 3.5v5M20.5 3.5v5M8.5 17h5M8.5 21.5h3.5"/>
+    <circle class="s o" cx="22" cy="21.5" r="6"/>
+    <path class="l" d="M22 18.6v3.2l2.2 1.4"/>
+    ${sp(28.5, 5, 2.2)}`,
+  pin: () => `
+    <path class="h o" d="M16 29s-8.5-8.4-8.5-15a8.5 8.5 0 0 1 17 0c0 6.6-8.5 15-8.5 15z"/>
+    <circle class="c o" cx="16" cy="13.8" r="3.4"/>`,
+
   /* ---- Estados de ánimo (cielo) ---- */
   mood_radiante: () => `
     <path class="l" d="M16 2.5v3.6M16 25.9v3.6M2.5 16h3.6M25.9 16h3.6M6.5 6.5l2.6 2.6M22.9 22.9l2.6 2.6M6.5 25.5l2.6-2.6M22.9 9.1l2.6-2.6"/>

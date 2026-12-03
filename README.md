@@ -19,6 +19,7 @@ Se abre en `https://darlinvaz19.github.io/Personal/` y se instala desde Safari c
 | **Mi día** | Ánimo de cielo, emociones y actividades (selección múltiple), energía, gratitud, lo mejor del día, pregunta del día y notas; se guarda solo. Muestra racha, lo que te hace bien, emociones del mes, un recuerdo y el calendario. |
 | **Compras** | Lista por categorías (súper, farmacia, casa, ropa, regalos, gatos, belleza), agregado rápido, total estimado y paso a Finanzas. |
 | **Sueño** | Horas, fases (profundo, núcleo, REM), siestas, calificación 0–100 (duración, eficiencia, profundo, REM, constancia), consejos personalizados y datos curiosos; semana con meta. Se registra a mano o se importa del Apple Watch con un atajo de iOS que copia las muestras de *Análisis del sueño* (instrucciones dentro de la app). |
+| **Agenda** | Tu día en línea de tiempo: eventos de tu calendario del iPhone (incluido Google Calendar) importados con un atajo, pendientes propios, Countdown y cuidados de los gatos; tiempo libre entre eventos y "Cómo llegar" en Mapas. |
 | **Countdown** | Cumpleaños, aniversarios, eventos y notas del vision board con cuenta regresiva; cumpleaños de los gatos automáticos; agrega el regalo a la lista de compras. |
 | **Tu mes** | Resumen mensual en tarjetas para deslizar: finanzas, ánimo, sueño, hábitos, ideas, compras y gatos. |
 | **Ajustes** (botón arriba en Inicio) | Tema, **candado con PIN**, aviones (solo fondo o también despegues), foto de fondo y respaldo de todo en un solo `.json`. |
@@ -30,7 +31,7 @@ docs/
   index.html, hub.js, hub.css     pantalla de inicio
   sw.js, manifest.webmanifest     app instalable y sin internet
   shared/                         estilos, iconos, temas, efectos y jets compartidos
-  finanzas/ ideas/ (Vision board) gatos/ habitos/ diario/ (Mi día) sueno/ compras/ fechas/ (Countdown) resumen/ ajustes/
+  finanzas/ ideas/ (Vision board) gatos/ habitos/ diario/ (Mi día) sueno/ compras/ fechas/ (Countdown) agenda/ resumen/ ajustes/
 ```
 
 ### Publicar cambios
