@@ -149,6 +149,13 @@ function renderToday(s) {
       </a>`).join('')}</div>` : '';
 }
 
+// Títulos en MAYÚSCULAS se muestran en minúsculas normales y cortos.
+function softTitle(t) {
+  let s = String(t || '').trim();
+  if (s.length > 3 && s === s.toLocaleUpperCase('es-MX')) s = s.toLocaleLowerCase('es-MX').replace(/^./, (c) => c.toLocaleUpperCase('es-MX'));
+  return s.length > 28 ? s.slice(0, 26).trimEnd() + '…' : s;
+}
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
@@ -300,7 +307,7 @@ function renderTiles(s) {
     { href: 'habitos/', icon: 'mod_habitos', name: 'Hábitos', sub: s.habitsTotal ? `Hoy: ${s.habitsDone} de ${s.habitsTotal}` : 'Crea tus hábitos' },
     { href: 'diario/', icon: 'mod_diario', name: 'Mi día', sub: s.mood ? `Hoy: ${MOODS[s.mood]}` : '¿Cómo está tu cielo hoy?' },
     { href: 'compras/', icon: 'mod_compras', name: 'Compras', sub: s.shopping ? `${s.shopping} por comprar` : 'Tu lista de compras' },
-    { href: 'agenda/', icon: 'mod_agenda', name: 'Agenda', sub: s.nextEvent ? `${s.nextEvent.start} · ${s.nextEvent.title}` : s.todayCount ? `Hoy: ${s.todayCount} cosa${s.todayCount === 1 ? '' : 's'}` : 'Tu día organizado' },
+    { href: 'agenda/', icon: 'mod_agenda', name: 'Agenda', sub: s.nextEvent ? `${s.nextEvent.start} · ${softTitle(s.nextEvent.title)}` : s.todayCount ? `Hoy: ${s.todayCount} cosa${s.todayCount === 1 ? '' : 's'}` : 'Tu día organizado' },
     { href: 'fechas/', icon: 'mod_fechas', name: 'Countdown', sub: s.nextDate ? `${s.nextDate.name} · ${s.nextDate.when}` : 'Cumpleaños y eventos' },
     { href: 'sueno/', icon: 'mod_sueno', name: 'Sueño', sub: s.sleep ? `Anoche: ${Math.floor(s.sleep.minutes / 60)} h ${Math.round(s.sleep.minutes % 60)} min` : '¿Cómo dormiste?' },
   ];

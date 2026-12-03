@@ -88,3 +88,9 @@ body.editing .tile-ic { animation: none; }
 .edit-start { display: block; margin: 8px auto 0; font-size: 14px; }
 body.editing .edit-start, body.editing .month-link { display: none; }
 @media (prefers-reduced-motion: reduce) { body.editing .tile { animation: none; outline: 2px dashed var(--accent); } }
+
+/* El texto del mosaico nunca se enciman con el ícono */
+.tile { padding-top: 92px; min-height: 172px; }
+.tile b { line-height: 1.15; }
+.tile small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile.wide { padding-top: 16px; min-height: 0; }
