@@ -7,7 +7,7 @@
 const store = createStore('agenda.v1', () => ({ events: [], items: [], importedAt: null }));
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
 
-const ui = { date: todayISO() };
+const ui = { date: todayISO(), view: 'dia', week: null };
 
 const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const hhmm = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
@@ -273,7 +273,118 @@ function renderSync() {
     : 'Aún no has importado tu calendario.';
 }
 
-function render(animate = false) { renderDays(); renderHero(animate); renderTimeline(); renderSync(); }
+
+/* ---------------- Vista Semana (bullet journal) ---------------- */
+
+const DOODLES = [
+  [/cumple|birthday|🎉|🎂/i, 'pastel'],
+  [/pago|renta|caasim|banco|tarjeta|n[oó]mina|quincena/i, 'mod_finanzas'],
+  [/cena|comida|desayuno|caf[eé]|brunch|restaurante/i, 'comida'],
+  [/gym|correr|yoga|pilates|entren/i, 'ejercicio'],
+  [/vuelo|viaje|aeropuerto|vacaciones/i, 'avion'],
+  [/dra?\.?\s|doctor|consult|usg|rx|cl[ií]nica|dentista|m[eé]dic/i, 'salud'],
+  [/clase|curso|ingl[eé]s|estudi|examen/i, 'estudiar'],
+  [/junta|reuni[oó]n|zoom|trabajo|expo|oficina/i, 'trabajo'],
+  [/gat|veterinari/i, 'huella'],
+  [/super|compras|mandado/i, 'super'],
+];
+function doodleFor(items) {
+  for (const it of items) for (const [re, ic] of DOODLES) if (re.test(it.title || '')) return ic;
+  return null;
+}
+
+function mondayOf(iso) {
+  const d = dateOf(iso);
+  const dow = (d.getDay() + 6) % 7;
+  return addDays(iso, -dow);
+}
+
+function softCase(t) {
+  const s = String(t || '').trim();
+  return s.length > 3 && s === s.toLocaleUpperCase('es-MX') ? s.toLocaleLowerCase('es-MX').replace(/^./, (c) => c.toLocaleUpperCase('es-MX')) : s;
+}
+
+function miniMonth(anyIso) {
+  const ym = monthOf(anyIso);
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const n = new Date(y, m, 0).getDate();
+  const off = (first.getDay() + 6) % 7;
+  const today = todayISO();
+  const wk0 = ui.week, wk6 = addDays(ui.week, 6);
+  let cells = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d) => `<i class="mh">${d}</i>`).join('');
+  for (let i = 0; i < off; i++) cells += '<i></i>';
+  for (let d = 1; d <= n; d++) {
+    const iso = `${ym}-${pad(d)}`;
+    const { timed, allDay } = dayItems(iso);
+    const busy = timed.length + allDay.length > 0;
+    cells += `<i class="${busy ? 'busy' : ''} ${iso === today ? 'today' : ''} ${iso >= wk0 && iso <= wk6 ? 'wk' : ''}">${d}</i>`;
+  }
+  return `<div class="mini-cal">${cells}</div>`;
+}
+
+function renderWeek() {
+  const start = ui.week;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const monthName = dateOf(days[3]).toLocaleDateString('es-MX', { month: 'long' });
+  const range = `${dateOf(days[0]).getDate()} – ${dateOf(days[6]).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')}`;
+  const today = todayISO();
+  const blocks = days.map((d, i) => {
+    const { timed, allDay } = dayItems(d);
+    const all = [...allDay, ...timed];
+    const doodle = doodleFor(all);
+    const dt = dateOf(d);
+    const lines = all.length ? all.map((e) => {
+      const done = e.done ? 'done' : '';
+      let bullet = '•';
+      if (e.kind === 'mine') bullet = e.done ? '✕' : '☐';
+      else if (e.kind === 'link') bullet = '★';
+      else if (e.allDay || !e.start) bullet = '○';
+      const time = e.allDay || !e.start ? '' : `<span class="bj-time">${esc(e.span === 'termina' ? `hasta ${e.end}` : e.start)}</span>`;
+      return `<li class="${done} ${e.kind}" ${e.kind === 'mine' ? `data-toggle-item="${esc(e.id)}"` : `data-ev="${esc(e.id)}"`}>
+        <span class="bj-bullet">${bullet}</span>${time}<span class="bj-text">${esc(softCase(e.title))}</span></li>`;
+    }).join('') : '<li class="empty-day"><span class="bj-bullet">–</span><span class="bj-text">día libre ✧</span></li>';
+    return `
+      <section class="bj-day ${d === today ? 'is-today' : ''}" style="--i:${i}">
+        <header>
+          <h4><span>${esc(dt.toLocaleDateString('es-MX', { weekday: 'long' }))}</span></h4>
+          <small>${esc(dt.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }))}</small>
+          ${doodle ? `<span class="bj-doodle">${icon(doodle)}</span>` : ''}
+        </header>
+        <ul>${lines}</ul>
+        <button type="button" class="bj-add" data-add-day="${d}">+ agregar</button>
+      </section>`;
+  }).join('');
+  const nEv = days.reduce((a, d) => { const x = dayItems(d); return a + x.timed.length + x.allDay.length; }, 0);
+  $('#week').innerHTML = `
+    <div class="bj-page">
+      <span class="bj-tape t1"></span><span class="bj-tape t2"></span>
+      <div class="bj-cover">
+        <div>
+          <div class="bj-month">${esc(monthName)}</div>
+          <div class="bj-range">semana del ${esc(range)}</div>
+          <div class="bj-count">${nEv} cosa${nEv === 1 ? '' : 's'} esta semana</div>
+        </div>
+        ${miniMonth(days[3])}
+      </div>
+      <div class="bj-nav">
+        <button type="button" data-week="-7" aria-label="Semana anterior">‹ anterior</button>
+        <button type="button" data-week="0">esta semana</button>
+        <button type="button" data-week="7" aria-label="Semana siguiente">siguiente ›</button>
+      </div>
+      <div class="bj-days">${blocks}</div>
+      <div class="bj-key"><span>• evento</span><span>○ todo el día</span><span>☐ pendiente</span><span>★ countdown</span></div>
+    </div>`;
+}
+
+function render(animate = false) {
+  const week = ui.view === 'semana';
+  $('#dayView').hidden = week;
+  $('#week').hidden = !week;
+  for (const b of $$('#viewToggle [data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === ui.view));
+  if (week) renderWeek(); else { renderDays(); renderHero(animate); renderTimeline(); }
+  renderSync();
+}
 
 /* ---------------- Detalle y pendientes ---------------- */
 
@@ -336,6 +447,35 @@ function itemSheet(id) {
 }
 
 function bind() {
+  ui.week = mondayOf(todayISO());
+  try { if (localStorage.getItem('agenda.vista') === 'semana') ui.view = 'semana'; } catch (e) { /* sin almacenamiento */ }
+  $('#viewToggle').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view]');
+    if (!b) return;
+    ui.view = b.dataset.view;
+    try { localStorage.setItem('agenda.vista', ui.view); } catch (err) { /* sin almacenamiento */ }
+    render(true);
+    replay(b, 'just');
+  });
+  $('#week').addEventListener('click', (e) => {
+    const w = e.target.closest('[data-week]');
+    if (w) { const n = Number(w.dataset.week); ui.week = n ? addDays(ui.week, n) : mondayOf(todayISO()); renderWeek(); return; }
+    const add = e.target.closest('[data-add-day]');
+    if (add) { ui.date = add.dataset.addDay; itemSheet(null); return; }
+    const t = e.target.closest('[data-toggle-item]');
+    if (t) {
+      const it = store.data.items.find((x) => x.id === t.dataset.toggleItem);
+      if (it) { it.done = !it.done; store.save(); renderWeek(); if (it.done) burstFrom($(`[data-toggle-item="${CSS.escape(it.id)}"]`), { count: 10, spread: 50, size: [6, 11] }); }
+      return;
+    }
+    const ev = e.target.closest('[data-ev]');
+    if (ev) {
+      const id = ev.dataset.ev;
+      if (id.startsWith('cd-')) { location.href = '../fechas/'; return; }
+      if (id.startsWith('gt-')) { location.href = '../gatos/'; return; }
+      detailSheet(id);
+    }
+  });
   $('#importCal').addEventListener('click', importSheet);
   $('#addItem').addEventListener('click', () => itemSheet(null));
   $('#days').addEventListener('click', (e) => {

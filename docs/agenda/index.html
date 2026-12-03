@@ -26,6 +26,11 @@
 </header>
 
 <main>
+  <div class="segmented view-toggle" id="viewToggle">
+    <button type="button" data-view="dia" aria-pressed="true">Día</button>
+    <button type="button" data-view="semana" aria-pressed="false">Semana</button>
+  </div>
+  <div id="dayView">
   <div class="days" id="days"></div>
   <section class="hero day-hero" id="hero" data-photo-card></section>
   <div class="agenda-actions">
@@ -33,6 +38,8 @@
     <button type="button" class="btn" id="addItem"><span data-icon="tab_nuevo"></span>Agregar pendiente</button>
   </div>
   <div class="timeline" id="timeline"></div>
+  </div>
+  <div id="week" hidden></div>
   <p class="muted small sync-info" id="syncInfo"></p>
 </main>
 

@@ -749,3 +749,169 @@ html.locked body > *:not(.lock-screen):not(.sky):not(.photo-bg) { visibility: hi
 .keypad button:active { transform: scale(.92); background: var(--accent-soft); }
 .keypad .kp-link { border: 0; background: none; box-shadow: none; font-size: 13px; color: var(--accent); font-weight: 600; }
 .keypad [data-del] { border: 0; background: none; box-shadow: none; }
+
+/* =========================================================
+   Tema "Cuaderno": bullet journal en lavanda, minimalista.
+   Hoja punteada, letra caligráfica, marcatexto y cinta washi.
+   ========================================================= */
+[data-theme="cuaderno"] {
+  --bg: #f7f5fb;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --surface: #fffefc;
+  --surface-solid: #fffefc;
+  --surface-2: #f1ecfa;
+  --text: #3b3550;
+  --muted: #8a83a3;
+  --border: rgba(122, 102, 199, .22);
+  --accent: #7a66c7;
+  --accent-2: #8f7dd6;
+  --accent-contrast: #ffffff;
+  --accent-soft: #ece6fb;
+  --out: #b8506f;
+  --in: #4f8f73;
+  --warn: #a8762a;
+  --shadow: 0 1px 0 rgba(90, 70, 150, .04), 0 6px 16px rgba(90, 70, 150, .07);
+  --ic-fill: #f0eafc;
+  --ic-fill-2: #ddd3f7;
+  --ic-line: #6f5cc0;
+  --ic-spark: #e6c36d;
+  --ic-heart: #e7a3c0;
+  --ic-cloud: #eef0fb;
+  --dots: rgba(122, 102, 199, .2);
+  --hl: #e4dafb;
+  --tape: rgba(185, 167, 238, .55);
+  --paper-wash: radial-gradient(120% 90% at 100% 0%, #efe7ff 0%, transparent 55%), radial-gradient(90% 80% at 0% 100%, #fbe9f1 0%, transparent 60%);
+  color-scheme: light;
+}
+[data-theme="cuadernonoche"] {
+  --bg: #1d1a2b;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --surface: #26223a;
+  --surface-solid: #26223a;
+  --surface-2: #302b48;
+  --text: #ece8fb;
+  --muted: #a39dc2;
+  --border: rgba(190, 175, 245, .18);
+  --accent: #b9a7ee;
+  --accent-2: #a995e8;
+  --accent-contrast: #1d1a2b;
+  --accent-soft: #352f52;
+  --out: #f29ab4;
+  --in: #8fd8b5;
+  --warn: #f0c784;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .2), 0 8px 18px rgba(0, 0, 0, .25);
+  --ic-fill: #3a3360;
+  --ic-fill-2: #4a4178;
+  --ic-line: #c9bcf5;
+  --ic-spark: #f0d08a;
+  --ic-heart: #f0a9c6;
+  --ic-cloud: #3a3456;
+  --dots: rgba(190, 175, 245, .14);
+  --hl: rgba(185, 167, 238, .28);
+  --tape: rgba(185, 167, 238, .35);
+  --paper-wash: radial-gradient(120% 90% at 100% 0%, rgba(185, 167, 238, .16) 0%, transparent 55%), radial-gradient(90% 80% at 0% 100%, rgba(240, 169, 198, .1) 0%, transparent 60%);
+  color-scheme: dark;
+}
+
+[data-style="bujo"] {
+  --script: "Snell Roundhand", "Savoye LET", "Apple Chancery", "Brush Script MT", cursive;
+  --hand: "Bradley Hand", "Noteworthy", "Segoe Print", ui-rounded, cursive;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+}
+/* Hoja punteada */
+[data-style="bujo"] body {
+  background:
+    radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    var(--bg);
+  background-attachment: scroll;
+}
+/* Sin nubes ni estrellas: solo los aviones del fondo */
+[data-style="bujo"] .sky { display: block; }
+[data-style="bujo"] .sky::before, [data-style="bujo"] .sky::after { display: none; }
+[data-style="bujo"] .sky i:not(.jet) { display: none; }
+[data-style="bujo"] .sky i.jet { opacity: .5; }
+[data-style="bujo"] .sky i.jet::before { background: linear-gradient(90deg, transparent, var(--border)); height: 2px; }
+
+/* Títulos */
+[data-style="bujo"] .topbar { background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px dashed var(--border); }
+[data-style="bujo"] .topbar h1 { font-family: var(--script); font-weight: 400; font-size: 36px; letter-spacing: 0; line-height: 1.15; }
+[data-style="bujo"] .subtitle { display: block; margin: 0; font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 14px; }
+[data-style="bujo"] h2 {
+  font-family: var(--hand); font-style: normal; font-weight: 700; text-transform: lowercase; letter-spacing: .01em;
+  font-size: 20px; color: var(--text); display: flex; align-items: center; gap: 8px; margin: 28px 0 12px;
+}
+[data-style="bujo"] h2::before { content: "✧"; font-size: 13px; color: var(--accent); }
+[data-style="bujo"] h2::after { content: ""; flex: 1; border-top: 1px dotted var(--border); }
+[data-style="bujo"] h2 { background: none; }
+[data-style="bujo"] h2 > *:first-child, [data-style="bujo"] h2 { text-decoration: none; }
+[data-style="bujo"] h2 {
+  /* trazo de marcatexto solo bajo las palabras */
+  text-decoration-line: underline; text-decoration-color: var(--hl); text-decoration-thickness: .5em;
+  text-underline-offset: -.28em; text-decoration-skip-ink: none;
+}
+[data-style="bujo"] .label, [data-style="bujo"] .day { font-family: var(--serif); font-style: italic; font-size: 14px; }
+[data-style="bujo"] .month-nav strong { font-family: var(--script); font-weight: 400; font-size: 26px; }
+[data-style="bujo"] .sheet h3, [data-style="bujo"] .block h3, [data-style="bujo"] .entry h3 { font-family: var(--hand); font-weight: 700; font-size: 21px; }
+
+/* Tarjetas de papel */
+[data-style="bujo"] .card, [data-style="bujo"] .stat, [data-style="bujo"] .list, [data-style="bujo"] .bars,
+[data-style="bujo"] .tile, [data-style="bujo"] .amount, [data-style="bujo"] .type, [data-style="bujo"] .habit,
+[data-style="bujo"] .shop-item, [data-style="bujo"] .date-card, [data-style="bujo"] .debt-card, [data-style="bujo"] .passport,
+[data-style="bujo"] .ev-body, [data-style="bujo"] .tip, [data-style="bujo"] .today-row, [data-style="bujo"] .passes .item {
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+[data-style="bujo"] .stat .v, [data-style="bujo"] .hero .v, [data-style="bujo"] .amount input,
+[data-style="bujo"] .ring-num b, [data-style="bujo"] .dc-amt { font-family: var(--serif); font-weight: 500; }
+
+/* Mosaico de Inicio con cinta washi */
+[data-style="bujo"] .tile { border-radius: 16px; overflow: visible; }
+[data-style="bujo"] .tile::before {
+  content: ""; position: absolute; top: -8px; left: 50%; width: 58px; height: 18px; border-radius: 2px;
+  transform: translateX(-50%) rotate(-3deg); right: auto;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .45) 0 5px, transparent 5px 10px), var(--tape);
+}
+[data-style="bujo"] .tile:nth-child(3n+2)::before { transform: translateX(-50%) rotate(4deg); }
+[data-style="bujo"] .tile b { font-family: var(--hand); font-weight: 700; font-size: 21px; }
+[data-style="bujo"] .tile-ic .ic { width: 58px; height: 58px; }
+
+/* Tarjetas grandes: papel con acuarela lavanda en lugar de degradado intenso */
+[data-style="bujo"] .hero {
+  background: var(--paper-wash), var(--surface); color: var(--text);
+  border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 18px;
+}
+[data-style="bujo"] .hero::before {
+  content: ""; display: block; position: absolute; top: -9px; left: 26px; width: 70px; height: 20px; right: auto; bottom: auto;
+  border-radius: 2px; transform: rotate(-4deg); background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .45) 0 5px, transparent 5px 10px), var(--tape);
+}
+[data-style="bujo"] .hero::after { content: none; }
+[data-style="bujo"] .hero { overflow: visible; }
+[data-style="bujo"] .hero .k { font-family: var(--hand); font-weight: 700; font-size: 17px; color: var(--accent); opacity: 1; }
+[data-style="bujo"] .hero .meta { color: var(--muted); opacity: 1; }
+[data-style="bujo"] .hero .float-star::before { color: var(--accent); }
+[data-style="bujo"] .hero .shine::after { background: linear-gradient(90deg, transparent, rgba(185, 167, 238, .25), transparent); }
+[data-style="bujo"] .hero .moon .ic, [data-style="bujo"] .bp-plane .ic, [data-style="bujo"] .runway-jet .ic { --ic-line: var(--accent); }
+[data-style="bujo"] .bp-plane::before { border-top-color: var(--border); }
+[data-style="bujo"] .bp-fields { border-top-color: var(--border); }
+[data-style="bujo"] .bp-route b { font-family: var(--script); font-weight: 400; font-size: 32px; }
+[data-style="bujo"] .runway-line { background: var(--surface-2); }
+[data-style="bujo"] .runway-line::after { border-top-color: var(--border); }
+[data-style="bujo"] .stage-bar { background: var(--surface-2); }
+
+/* Botones y selección */
+[data-style="bujo"] .btn.primary, [data-style="bujo"] .fab, [data-style="bujo"] .quick-add {
+  background: var(--accent); box-shadow: 0 6px 14px rgba(122, 102, 199, .25);
+}
+[data-style="bujo"] .btn.primary::after { display: none; }
+[data-style="bujo"] .type[aria-checked="true"], [data-style="bujo"] .segmented button[aria-pressed="true"],
+[data-style="bujo"] .check-btn[aria-pressed="true"] { background: var(--accent); }
+[data-style="bujo"] .chip[aria-pressed="true"] { background: var(--hl); border-color: var(--accent); }
+[data-style="bujo"] .bar .fill, [data-style="bujo"] .sp .fill { background: var(--accent); }
+
+/* Barra de pestañas como el borde del cuaderno */
+[data-style="bujo"] .tabbar { background: color-mix(in srgb, var(--surface-solid) 92%, transparent); border-top: 1px dashed var(--border); }
+
+/* Notas del vision board un poco más planas */
+[data-style="bujo"] .board { background: radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 1.5px) 0 0 / 18px 18px, var(--surface); }

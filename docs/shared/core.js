@@ -129,7 +129,9 @@ const settings = (() => {
 /* ---------------- Temas ---------------- */
 
 const THEMES = [
-  { id: 'auto', name: 'Automático', swatch: 'linear-gradient(135deg,#f8dccf,#d9e4f6 50%,#1b2150 50%,#2a2763)' },
+  { id: 'auto', name: 'Automático', swatch: 'radial-gradient(circle at 3px 3px,rgba(122,102,199,.35) 1px,transparent 1.6px) 0 0/8px 8px,linear-gradient(135deg,#fffefc 50%,#26223a 50%)' },
+  { id: 'cuaderno', name: 'Cuaderno', swatch: 'linear-gradient(transparent 58%,#e4dafb 58%,#e4dafb 80%,transparent 80%),radial-gradient(circle at 3px 3px,rgba(122,102,199,.35) 1px,transparent 1.6px) 0 0/8px 8px,#fffefc' },
+  { id: 'cuadernonoche', name: 'Cuaderno de noche', swatch: 'linear-gradient(transparent 58%,rgba(185,167,238,.4) 58%,rgba(185,167,238,.4) 80%,transparent 80%),radial-gradient(circle at 3px 3px,rgba(190,175,245,.3) 1px,transparent 1.6px) 0 0/8px 8px,#26223a' },
   { id: 'cielo', name: 'Cielo', swatch: 'radial-gradient(circle at 75% 30%,#fff 0 3px,transparent 4px),radial-gradient(circle at 30% 65%,#fff 0 2px,transparent 3px),linear-gradient(180deg,#f8dccf,#ece0f3 50%,#d9e4f6)' },
   { id: 'nocheestrellada', name: 'Noche estrellada', swatch: 'radial-gradient(circle at 70% 30%,#f3c894 0 3px,transparent 4px),radial-gradient(circle at 30% 60%,#fff 0 2px,transparent 3px),radial-gradient(circle at 50% 80%,#d9ccff 0 1.5px,transparent 2.5px),linear-gradient(180deg,#0f1430,#2a2763)' },
   { id: 'menta', name: 'Menta', swatch: 'linear-gradient(135deg,#0f766e,#34d399)' },
@@ -144,10 +146,11 @@ const THEMES = [
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   let t = settings.data.theme || 'auto';
-  if (t === 'auto') t = darkQuery.matches ? 'nocheestrellada' : 'cielo';
+  if (t === 'auto') t = darkQuery.matches ? 'cuadernonoche' : 'cuaderno';
   const root = document.documentElement;
   root.dataset.theme = t;
   if (t === 'cielo' || t === 'nocheestrellada') root.dataset.style = 'journal';
+  else if (t === 'cuaderno' || t === 'cuadernonoche') root.dataset.style = 'bujo';
   else delete root.dataset.style;
   $('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
 }
