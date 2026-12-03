@@ -74,3 +74,17 @@
   background: var(--surface); border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .month-link .ic { width: 28px; height: 28px; }
+
+/* Ordenar iconos */
+.tile { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+body.editing .tile { touch-action: none; animation: jiggle .28s ease-in-out infinite alternate; cursor: grab; }
+body.editing .tile:nth-child(2n) { animation-delay: -.14s; animation-duration: .3s; }
+body.editing .tile-ic { animation: none; }
+@keyframes jiggle { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+.tile.lifted { animation: none !important; transform: scale(1.06) rotate(-2deg); box-shadow: 0 20px 40px rgba(0, 0, 0, .3); opacity: .95; cursor: grabbing; }
+.tile-placeholder { border: 2px dashed color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 26px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.edit-hint { text-align: center; margin: 12px 0 0; }
+.edit-done { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 20; }
+.edit-start { display: block; margin: 8px auto 0; font-size: 14px; }
+body.editing .edit-start, body.editing .month-link { display: none; }
+@media (prefers-reduced-motion: reduce) { body.editing .tile { animation: none; outline: 2px dashed var(--accent); } }

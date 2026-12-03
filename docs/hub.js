@@ -168,6 +168,115 @@ function renderHero(s) {
     <div class="bp-barcode" aria-hidden="true"></div>`;
 }
 
+
+/* ---------------- Ordenar iconos ---------------- */
+// Mantén presionado un ícono (o toca "Ordenar iconos") para entrar en modo edición,
+// arrastra para cambiarlo de lugar y toca "Listo". El orden se guarda en Ajustes.
+
+const edit = { on: false, timer: null, drag: null };
+
+function applyOrder(tiles) {
+  const order = settings.data.tileOrder || [];
+  return tiles.slice().sort((a, b) => {
+    const ia = order.indexOf(a.href), ib = order.indexOf(b.href);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+}
+
+function saveOrder() {
+  settings.data.tileOrder = $$('#tiles .tile').map((t) => t.getAttribute('href'));
+  settings.save();
+}
+
+function setEditing(on) {
+  edit.on = on;
+  document.body.classList.toggle('editing', on);
+  $('#editDone').hidden = !on;
+  $('#editHint').hidden = !on;
+  if (on) {
+    if (navigator.vibrate) navigator.vibrate(15);
+    $('#editHint').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+  } else {
+    saveOrder();
+    toast('Orden guardado ✦');
+  }
+}
+
+function bindReorder() {
+  const grid = $('#tiles');
+
+  // Mientras se edita, los iconos no abren su sección.
+  document.addEventListener('click', (e) => {
+    if (edit.on && e.target.closest('.tile')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  grid.addEventListener('pointerdown', (e) => {
+    const tile = e.target.closest('.tile');
+    if (!tile) return;
+    if (!edit.on) {
+      // Mantener presionado para entrar al modo edición.
+      const sx = e.clientX, sy = e.clientY;
+      clearTimeout(edit.timer);
+      edit.timer = setTimeout(() => { setEditing(true); }, 480);
+      const cancel = (ev) => {
+        if (ev.type === 'pointermove' && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+        clearTimeout(edit.timer);
+        window.removeEventListener('pointermove', cancel);
+        window.removeEventListener('pointerup', cancel);
+        window.removeEventListener('pointercancel', cancel);
+      };
+      window.addEventListener('pointermove', cancel);
+      window.addEventListener('pointerup', cancel);
+      window.addEventListener('pointercancel', cancel);
+      return;
+    }
+    // Empezar a arrastrar: el ícono flota y deja un hueco.
+    e.preventDefault();
+    const r = tile.getBoundingClientRect();
+    const ph = document.createElement('div');
+    ph.className = 'tile-placeholder';
+    ph.style.height = `${r.height}px`;
+    tile.after(ph);
+    Object.assign(tile.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: 50 });
+    tile.classList.add('lifted');
+    edit.drag = { tile, ph, dx: e.clientX - r.left, dy: e.clientY - r.top, pid: e.pointerId };
+    tile.setPointerCapture?.(e.pointerId);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    const d = edit.drag;
+    if (!d || e.pointerId !== d.pid) return;
+    d.tile.style.left = `${e.clientX - d.dx}px`;
+    d.tile.style.top = `${e.clientY - d.dy}px`;
+    // ¿Sobre qué ícono está? Mueve el hueco antes o después de él.
+    d.tile.style.pointerEvents = 'none';
+    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile, .tile-placeholder');
+    d.tile.style.pointerEvents = '';
+    if (under && under !== d.ph && grid.contains(under)) {
+      const items = [...grid.children];
+      if (items.indexOf(under) < items.indexOf(d.ph)) under.before(d.ph); else under.after(d.ph);
+    }
+    // Desplaza la pantalla si llegas al borde.
+    if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
+    else if (e.clientY < 110) window.scrollBy(0, -12);
+  });
+
+  const drop = (e) => {
+    const d = edit.drag;
+    if (!d || e.pointerId !== d.pid) return;
+    d.ph.replaceWith(d.tile);
+    d.tile.removeAttribute('style');
+    d.tile.classList.remove('lifted');
+    edit.drag = null;
+    saveOrder();
+  };
+  window.addEventListener('pointerup', drop);
+  window.addEventListener('pointercancel', drop);
+
+  $('#editDone').addEventListener('click', () => setEditing(false));
+  $('#editStart').addEventListener('click', (e) => { e.preventDefault(); setEditing(true); });
+}
+
 function renderTiles(s) {
   const care = s.nextCare;
   let gatosSub = s.cats.length ? `${s.cats.length} gatit${s.cats.length === 1 ? 'o' : 'os'}` : 'Agrega a tu gatito';
@@ -186,7 +295,7 @@ function renderTiles(s) {
     { href: 'fechas/', icon: 'mod_fechas', name: 'Countdown', sub: s.nextDate ? `${s.nextDate.name} · ${s.nextDate.when}` : 'Cumpleaños y eventos' },
     { href: 'sueno/', icon: 'mod_sueno', name: 'Sueño', sub: s.sleep ? `Anoche: ${Math.floor(s.sleep.minutes / 60)} h ${Math.round(s.sleep.minutes % 60)} min` : '¿Cómo dormiste?' },
   ];
-  $('#tiles').innerHTML = tiles.map((t, i) => `
+  $('#tiles').innerHTML = applyOrder(tiles).map((t, i) => `
     <a class="tile ${t.wide ? 'wide' : ''}" href="${t.href}" data-nav style="--i:${i}">
       <span class="tile-ic">${icon(t.icon)}</span>
       <b>${esc(t.name)}</b>
@@ -200,6 +309,7 @@ function init() {
   renderHero(s);
   if (settings.data.showToday) renderToday(s);
   renderTiles(s);
+  bindReorder();
   initPage({ land: '#hero' });
 }
 
