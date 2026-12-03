@@ -56,6 +56,8 @@ function parseCalendar(text) {
         allDay: allDay || (!sameStart && !sameEnd),
         start: allDay ? null : (sameStart ? hhmm(a.getHours() * 60 + a.getMinutes()) : '00:00'),
         end: allDay ? null : (sameEnd ? hhmm(b.getHours() * 60 + b.getMinutes()) : '23:59'),
+        // En eventos de varios días: dónde va este día del evento.
+        span: sameStart && sameEnd ? null : sameStart ? 'inicia' : sameEnd ? 'termina' : 'continúa',
       });
       if (out.length > 600) break;
     }
@@ -224,8 +226,10 @@ function renderHero(animate) {
 }
 
 function rowHTML(e, i) {
-  const time = e.allDay || !e.start ? '<span class="t-all">Todo el día</span>' : `<b>${esc(e.start)}</b>${e.end ? `<small>${esc(e.end)}</small>` : ''}`;
-  const tag = e.kind === 'cal' ? 'Calendario' : e.kind === 'mine' ? 'Pendiente' : e.sub;
+  let time = e.allDay || !e.start ? '<span class="t-all">Todo el día</span>' : `<b>${esc(e.start)}</b>${e.end ? `<small>${esc(e.end)}</small>` : ''}`;
+  if (e.span === 'inicia') time = `<b>${esc(e.start)}</b><small>sigue →</small>`;
+  if (e.span === 'termina') time = `<small>hasta</small><b>${esc(e.end)}</b>`;
+  const tag = (e.kind === 'cal' ? 'Calendario' : e.kind === 'mine' ? 'Pendiente' : e.sub) + (e.span ? ` · ${e.span}` : '');
   return `
     <button type="button" class="ev ${e.kind} ${e.done ? 'done' : ''} ${e.now ? 'now' : ''}" data-ev="${esc(e.id)}" style="--i:${i}">
       <span class="ev-time">${time}</span>
