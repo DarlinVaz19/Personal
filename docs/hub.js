@@ -47,6 +47,9 @@ function stats() {
   out.todayCount = todays.length;
   // Próximo plan de "Arreglarme"
   const plans = (read('arreglo.v1')?.plans || []).filter((p) => p.date === today && p.start).sort((a, b) => a.start.localeCompare(b.start));
+  const brain = read('brain.v1')?.items || [];
+  out.brainCount = brain.length;
+  out.brainDue = brain.filter((x) => x.due && daysBetween(todayISO(), x.due) <= 30).sort((a, b) => a.due.localeCompare(b.due))[0] || null;
   out.nextPlan = plans.find((p) => { const [h, m] = p.leave.split(':').map(Number); return h * 60 + m >= nowMin; }) || null;
   out.shopping = (read('compras.v1')?.items || []).filter((i) => !i.done).length;
 
@@ -318,6 +321,7 @@ function renderTiles(s) {
     { href: 'compras/', icon: 'mod_compras', name: 'Compras', sub: s.shopping ? `${s.shopping} por comprar` : 'Tu lista de compras' },
     { href: 'agenda/', icon: 'mod_agenda', name: 'Agenda', sub: s.nextEvent ? `${s.nextEvent.start} · ${softTitle(s.nextEvent.title)}` : s.todayCount ? `Hoy: ${s.todayCount} cosa${s.todayCount === 1 ? '' : 's'}` : 'Tu día organizado' },
     { href: 'arreglo/', icon: 'mod_arreglo', name: 'Arreglarme', sub: s.nextPlan ? `Empieza ${clock12(s.nextPlan.start)} · sal ${clock12(s.nextPlan.leave)}` : '¿A qué hora me arreglo?' },
+    { href: 'brain/', icon: 'mod_brain', name: 'Second brain', sub: s.brainDue ? `${softTitle(s.brainDue.title)}: ${(() => { const d = daysBetween(todayISO(), s.brainDue.due); return d < 0 ? 'vencido' : d === 0 ? 'hoy' : `en ${d} día${d === 1 ? '' : 's'}`; })()}` : s.brainCount ? `${s.brainCount} ficha${s.brainCount === 1 ? '' : 's'}` : 'Casa, autos y papeles' },
     { href: 'fechas/', icon: 'mod_fechas', name: 'Countdown', sub: s.nextDate ? `${s.nextDate.name} · ${s.nextDate.when}` : 'Cumpleaños y eventos' },
     { href: 'sueno/', icon: 'mod_sueno', name: 'Sueño', sub: s.sleep ? `Anoche: ${Math.floor(s.sleep.minutes / 60)} h ${Math.round(s.sleep.minutes % 60)} min` : '¿Cómo dormiste?' },
   ];

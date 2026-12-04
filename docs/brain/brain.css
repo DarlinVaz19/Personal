@@ -1,0 +1,51 @@
+/* ===== Second brain ===== */
+.brain-hero .v { font-size: 30px; }
+.hero-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hero-actions .btn.small { margin: 0; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); background: var(--surface-solid); }
+.hero-actions .ic.mini, .area-head .ic.mini { width: 20px; height: 20px; }
+.search { margin-bottom: 4px; }
+
+.areas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.area {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow);
+  animation: rise .42s ease-out both; animation-delay: calc(var(--i) * 40ms);
+}
+.area:active { transform: scale(.97); }
+.area-ic .ic { width: 40px; height: 40px; }
+.area b { font-size: 16px; margin-top: 4px; }
+[data-style="bujo"] .area b { font-family: var(--hand); font-size: 18px; }
+.area small { color: var(--muted); font-size: 12.5px; }
+
+.b-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.b-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px 10px 10px; box-shadow: var(--shadow);
+  animation: rise .4s ease-out both; animation-delay: calc(var(--i) * 35ms);
+}
+.b-item .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.b-item .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-item .s { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-item .rep { display: flex; align-items: center; gap: 4px; }
+.b-item .rep .ic.mini { width: 14px; height: 14px; }
+.b-right { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.drive-dot .ic.mini { width: 18px; height: 18px; opacity: .8; }
+
+.back { padding: 6px 0 10px; font-size: 15px; }
+.area-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.area-head > div { flex: 1; display: flex; flex-direction: column; }
+.area-head b { font-size: 22px; }
+[data-style="bujo"] .area-head b { font-family: var(--script); font-weight: 400; font-size: 30px; }
+.area-head small { color: var(--muted); }
+.area-head .btn.small { margin: 0; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--accent); }
+.area-ic.big .ic { width: 52px; height: 52px; }
+.tpl .chip { font-size: 14px; min-height: 38px; padding: 6px 12px; }
+
+.hist-title { margin: 16px 0 6px !important; font-size: 16px !important; }
+.hist { display: grid; gap: 4px; margin-bottom: 8px; }
+.hist div { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 2px; border-bottom: 1px dashed var(--border); }
+.sheet a.btn { text-align: center; text-decoration: none; color: inherit; }
+.sheet .btn .ic.mini { width: 20px; height: 20px; vertical-align: -4px; }
+.sheet code { background: var(--surface-2); border-radius: 6px; padding: 1px 5px; }
+.sheet .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+.sheet .two input { min-width: 0; width: 100%; }

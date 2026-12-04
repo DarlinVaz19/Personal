@@ -20,6 +20,7 @@ Se abre en `https://darlinvaz19.github.io/Personal/` y se instala desde Safari c
 | **Compras** | Lista por categorías (súper, farmacia, casa, ropa, regalos, gatos, belleza), agregado rápido, total estimado y paso a Finanzas. |
 | **Sueño** | Horas, fases (profundo, núcleo, REM), siestas, calificación 0–100 (duración, eficiencia, profundo, REM, constancia), consejos personalizados y datos curiosos; semana con meta. Se registra a mano o se importa del Apple Watch con un atajo de iOS que copia las muestras de *Análisis del sueño* (instrucciones dentro de la app). |
 | **Agenda** | Vista **Día** (línea de tiempo) y vista **Semana** estilo bullet journal. Tu día en línea de tiempo: eventos de tu calendario del iPhone (incluido Google Calendar) importados con un atajo, pendientes propios, Countdown y cuidados de los gatos; tiempo libre entre eventos y "Cómo llegar" en Mapas. |
+| **Second brain** | Fichas de documentos de casa, autos, mantenimientos, garantías, renovaciones, seguros, identificaciones, salud, gatos y facturas, con enlaces a sus carpetas y archivos en Google Drive. Los vencimientos aparecen en Countdown y Agenda; los mantenimientos que se repiten se marcan como hechos y calculan el siguiente. Las carpetas de Drive se conectan con un código que se guarda solo en el teléfono. |
 | **Arreglarme** | Calcula hacia atrás desde la hora del evento a qué hora empezar a arreglarte y a qué hora salir, según el tipo de lugar, la vestimenta, lo que necesitas (ducha, cabello, maquillaje, planchar…) y el trayecto (km o minutos de Mapas, con hora pico). Tus tiempos son ajustables y el plan aparece en la Agenda. |
 | **Countdown** | Cumpleaños, aniversarios, eventos y notas del vision board con cuenta regresiva; cumpleaños de los gatos automáticos; agrega el regalo a la lista de compras. |
 | **Tu mes** | Resumen mensual en tarjetas para deslizar: finanzas, ánimo, sueño, hábitos, ideas, compras y gatos. |
@@ -32,7 +33,7 @@ docs/
   index.html, hub.js, hub.css     pantalla de inicio
   sw.js, manifest.webmanifest     app instalable y sin internet
   shared/                         estilos, iconos, temas, efectos y jets compartidos
-  finanzas/ ideas/ (Vision board) gatos/ habitos/ diario/ (Mi día) sueno/ compras/ fechas/ (Countdown) agenda/ arreglo/ resumen/ ajustes/
+  finanzas/ ideas/ (Vision board) gatos/ habitos/ diario/ (Mi día) sueno/ compras/ fechas/ (Countdown) agenda/ arreglo/ brain/ (Second brain) resumen/ ajustes/
 ```
 
 ### Publicar cambios

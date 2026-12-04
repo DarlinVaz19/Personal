@@ -164,8 +164,8 @@ function dayItems(date) {
   // Countdown
   for (const ev of read('fechas.v1')?.events || []) {
     if (nextOccurrence(ev, date) !== date) continue;
-    const ic = ev.kind === 'cumple' ? 'pastel' : ev.kind === 'aniversario' ? 'aniversario' : ev.kind === 'gato' ? 'huella' : ev.kind === 'tablero' ? 'mod_ideas' : 'evento';
-    items.push({ id: `cd-${ev.id}`, kind: 'link', href: '../fechas/', allDay: true, title: ev.name, sub: 'Countdown', icon: ic });
+    const ic = ev.kind === 'cumple' ? 'pastel' : ev.kind === 'aniversario' ? 'aniversario' : ev.kind === 'gato' ? 'huella' : ev.kind === 'tablero' ? 'mod_ideas' : ev.kind === 'brain' ? 'mod_brain' : 'evento';
+    items.push({ id: `cd-${ev.id}`, kind: 'link', href: ev.brainId ? '../brain/' : '../fechas/', allDay: true, title: ev.name, sub: ev.brainId ? 'Second brain' : 'Countdown', icon: ic });
   }
   // Cuidados de los gatos
   const g = read('gatos.v1') || {};

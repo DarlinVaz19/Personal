@@ -11,6 +11,7 @@ const KINDS = {
   evento: { name: 'Evento', icon: 'evento' },
   gato: { name: 'De mis gatos', icon: 'huella' },
   tablero: { name: 'Del vision board', icon: 'mod_ideas' },
+  brain: { name: 'Second brain', icon: 'mod_brain' },
   otro: { name: 'Otro', icon: 'mod_fechas' },
 };
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -142,7 +143,7 @@ function eventSheet(id) {
     ${ev && ['cumple', 'aniversario'].includes(ev.kind) ? `<button type="button" class="btn" id="giftE">${icon('regalo', 'mini')} Agregar regalo a mi lista de compras</button>` : ''}
     ${ev ? '<button type="button" class="btn danger" id="delE">Eliminar</button>' : ''}`);
   const paint = () => {
-    $('#eKinds', sheet).innerHTML = Object.entries(KINDS).filter(([k]) => k !== 'tablero' || st.kind === 'tablero').map(([k, v]) =>
+    $('#eKinds', sheet).innerHTML = Object.entries(KINDS).filter(([k]) => !['tablero', 'brain'].includes(k) || st.kind === k).map(([k, v]) =>
       `<button type="button" class="chip" data-kind="${k}" aria-pressed="${st.kind === k}">${icon(v.icon)}${v.name}</button>`).join('');
     $('#personWrap', sheet).hidden = !['cumple', 'aniversario'].includes(st.kind);
     const yearly = $('#eYearly', sheet).checked;
@@ -171,6 +172,7 @@ function eventSheet(id) {
       if (ev) Object.assign(ev, data); else store.data.events.push({ id: uid(), createdAt: Date.now(), ...data });
       store.save();
       if (ev?.noteId) syncNote(ev.noteId, ev.date);
+      if (ev?.brainId) syncBrain(ev.brainId, ev.date);
       closeSheet(); render();
       const n = nextOf(data);
       celebrate(KINDS[st.kind].icon, ev ? 'Fecha actualizada' : '¡Fecha guardada!', countdown(n.days));
@@ -181,6 +183,7 @@ function eventSheet(id) {
       store.data.events = store.data.events.filter((x) => x.id !== ev.id);
       store.save();
       if (ev.noteId) syncNote(ev.noteId, null);
+      if (ev.brainId) syncBrain(ev.brainId, null);
       closeSheet(); render();
     }
   });
@@ -194,6 +197,16 @@ function syncNote(noteId, date) {
   if (!n) return;
   n.date = date;
   localStorage.setItem('ideas.v1', JSON.stringify(ideas));
+}
+
+// Si la fecha viene de una ficha del Second brain, la ficha se actualiza también.
+function syncBrain(id, date) {
+  let b;
+  try { b = JSON.parse(localStorage.getItem('brain.v1')); } catch (e) { b = null; }
+  const it = b?.items?.find((x) => x.id === id);
+  if (!it) return;
+  it.due = date;
+  localStorage.setItem('brain.v1', JSON.stringify(b));
 }
 
 function bind() {
