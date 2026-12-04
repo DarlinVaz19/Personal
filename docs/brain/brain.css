@@ -49,3 +49,15 @@
 .sheet code { background: var(--surface-2); border-radius: 6px; padding: 1px 5px; }
 .sheet .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
 .sheet .two input { min-width: 0; width: 100%; }
+.spaces { margin-bottom: 12px; }
+.spaces button { flex-direction: row; justify-content: center; gap: 6px; font-size: 15px; padding: 10px 4px; }
+.spaces .ic { width: 24px; height: 24px; }
+.check { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; font-weight: 600; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); }
+.pay-sum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; background: var(--surface); border: 1px dashed var(--accent); border-radius: 16px; padding: 12px 14px; margin: 10px 0 4px; }
+.pay-sum span { color: var(--muted); font-size: 13px; width: 100%; }
+.pay-sum b { font-size: 24px; }
+.pay-sum small { color: var(--muted); }
+.brain-hero .meta { flex-wrap: wrap; gap: 4px 12px; }
+.area-head { flex-wrap: wrap; }
+.area-head > div { flex: 1 1 160px; min-width: 0; }
