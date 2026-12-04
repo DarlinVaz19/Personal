@@ -122,3 +122,37 @@
 .debt-how summary { font-size: 13px; color: var(--accent); margin-top: 6px; cursor: pointer; }
 .debt-how p { font-size: 13px; color: var(--muted); }
 .db.old i { opacity: .38; }
+
+/* ===== Lo que mueve tu sueño ===== */
+.links { display: grid; gap: 12px; }
+.link-card { padding: 14px 16px; }
+.link-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; }
+.link-card h3 .ic.mini { width: 28px; height: 28px; }
+.link-head { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.link-card .small { font-size: 12.5px; margin: 6px 0 0; }
+.link-card .track { margin-top: 8px; }
+.vs { display: grid; gap: 8px; }
+.vs-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.vs-l { font-size: 13px; line-height: 1.2; }
+.vs-l small { display: block; color: var(--muted); font-size: 11px; }
+.vs-track { height: 12px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.vs-track i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .6s ease-out; }
+.vs-row.b .vs-track i { background: var(--warn); }
+.vs-row b { font-size: 14px; min-width: 44px; text-align: right; }
+.mood-sleep { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mood-sleep span { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 4px; border-radius: 12px; background: var(--surface-2); }
+.mood-sleep .ic { width: 28px; height: 28px; }
+.mood-sleep b { font-size: 13px; }
+.mood-sleep small { font-size: 10.5px; color: var(--muted); }
+.hab-link { display: grid; gap: 6px; }
+.hl { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.hl:last-child { border-bottom: 0; }
+.hl .ic { width: 30px; height: 30px; flex: none; }
+.hl span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hl span small { color: var(--muted); font-size: 12px; }
+.hl em { font-style: normal; font-weight: 700; text-align: right; font-size: 14px; display: flex; flex-direction: column; }
+.hl em small { font-size: 11px; font-weight: 600; }
+.hl.up em { color: var(--in); }
+.hl.down em { color: var(--out); }
+.q-vs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.q-vs b { color: var(--text); }

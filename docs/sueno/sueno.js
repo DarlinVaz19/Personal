@@ -306,6 +306,145 @@ function debtCard() {
     </div>`;
 }
 
+
+/* ---------- Lo que mueve tu sueño: ánimo, hábitos y cafeína ---------- */
+// La noche guardada en la fecha D es la que termina la mañana de D.
+const MOOD_INFO = {
+  radiante: ['Radiante', 5], feliz: ['Feliz', 4], calma: ['En calma', 4], sueno: ['Con sueño', 3], triste: ['Triste', 2], estres: ['Estrés', 1],
+};
+const LINK_DAYS = 60;
+const readKey = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const avgOf = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+const sign = (m) => `${m > 0 ? '+' : '−'}${hm(Math.abs(Math.round(m)))}`;
+
+function linkDays() {
+  return Array.from({ length: LINK_DAYS }, (_, i) => addDays(todayISO(), -i));
+}
+
+// Dos barras para comparar dos grupos.
+function vsBars(rows, max, fmtV) {
+  return `<div class="vs">${rows.map((r) => `
+    <div class="vs-row ${r.cls || ''}"><span class="vs-l">${esc(r.label)}<small>${r.n} día${r.n === 1 ? '' : 's'}</small></span>
+      <span class="vs-track"><i style="width:${Math.max(4, Math.min(100, r.v / max * 100))}%"></i></span><b>${fmtV(r.v)}</b></div>`).join('')}</div>`;
+}
+function needMore(have, need, what) {
+  const p = Math.min(100, Math.round(have / need * 100));
+  return `<p class="muted small">Necesito más días para ver la relación: llevas <b>${have} de ${need}</b> ${what}.</p>
+    <div class="track"><div class="fill" style="width:${p}%"></div></div>`;
+}
+
+function moodLink() {
+  const goal = store.data.goal || 480;
+  const entries = readKey('diario.v1')?.entries || {};
+  const pairs = linkDays().map((d) => ({ d, n: store.data.nights[d], m: MOOD_INFO[entries[d]?.mood] ? entries[d].mood : null }))
+    .filter((x) => x.n?.minutes && x.m);
+  const good = pairs.filter((x) => x.n.minutes >= goal - 30);
+  const short = pairs.filter((x) => x.n.minutes < goal - 30);
+  let body;
+  if (good.length < 2 || short.length < 2) {
+    body = needMore(Math.min(pairs.length, 6), 6, 'días con ánimo y noche registrados (y que haya noches buenas y cortas)');
+  } else {
+    const pct = (g) => Math.round(g.filter((x) => MOOD_INFO[x.m][1] >= 4).length / g.length * 100);
+    const pg = pct(good), ps = pct(short);
+    const head = pg - ps >= 15
+      ? `Cuando duermes bien, te sientes bien <b>${pg}%</b> de los días; tras una noche corta, solo <b>${ps}%</b>.`
+      : ps - pg >= 15 ? `Curioso: tus días buenos no dependen tanto de dormir mucho (${ps}% tras noches cortas vs ${pg}%).`
+      : `Tu ánimo se parece duermas mucho o poco (${pg}% vs ${ps}% de días buenos). Otras cosas pesan más.`;
+    const byMood = Object.keys(MOOD_INFO).map((id) => {
+      const g = pairs.filter((x) => x.m === id);
+      return g.length ? { id, n: g.length, v: avgOf(g.map((x) => x.n.minutes)) } : null;
+    }).filter(Boolean);
+    const max = Math.max(goal, ...byMood.map((x) => x.v));
+    body = `<p class="link-head">${head}</p>
+      ${vsBars([{ label: `Dormiste ${hShort(goal - 30)}+`, n: good.length, v: pg }, { label: 'Noche corta', n: short.length, v: ps, cls: 'b' }], 100, (v) => `${v}%`)}
+      <p class="muted small">Días que te sentiste radiante, feliz o en calma.</p>
+      <div class="mood-sleep">${byMood.map((x) => `<span>${icon(`mood_${x.id}`)}<b>${hShort(Math.round(x.v))}</b><small>${MOOD_INFO[x.id][0]}</small></span>`).join('')}</div>
+      <p class="muted small">Cuánto dormiste antes de cada ánimo, en promedio.</p>`;
+  }
+  return `<div class="card link-card"><h3>${icon('mod_diario', 'mini')} Sueño × ánimo</h3>${body}</div>`;
+}
+
+function habitsLink() {
+  const goal = store.data.goal || 480;
+  const h = readKey('habitos.v1');
+  const habits = h?.habits || [];
+  const log = h?.log || {};
+  if (!habits.length) return `<div class="card link-card"><h3>${icon('mod_habitos', 'mini')} Sueño × hábitos</h3><p class="muted small">Crea hábitos en la sección Hábitos para ver cómo se relacionan con tu sueño.</p></div>`;
+  const first = Object.keys(log).sort()[0];
+  // Hábito del día D → noche que termina la mañana de D+1.
+  const days = linkDays().filter((d) => first && d >= first && store.data.nights[addDays(d, 1)]?.minutes);
+  const rows = habits.map((hb) => {
+    const yes = days.filter((d) => (log[d] || []).includes(hb.id)).map((d) => store.data.nights[addDays(d, 1)]);
+    const no = days.filter((d) => !(log[d] || []).includes(hb.id)).map((d) => store.data.nights[addDays(d, 1)]);
+    if (yes.length < 2 || no.length < 2) return null;
+    const dm = avgOf(yes.map((n) => n.minutes)) - avgOf(no.map((n) => n.minutes));
+    const dq = avgOf(yes.map((n) => n.quality || 3)) - avgOf(no.map((n) => n.quality || 3));
+    return { hb, dm, dq, n: yes.length };
+  }).filter(Boolean).sort((a, b) => Math.abs(b.dm) + Math.abs(b.dq) * 30 - (Math.abs(a.dm) + Math.abs(a.dq) * 30));
+  // Al revés: ¿cumples más hábitos después de dormir bien?
+  const comp = linkDays().filter((d) => first && d >= first && store.data.nights[d]?.minutes).map((d) => ({
+    good: store.data.nights[d].minutes >= goal - 30, p: (log[d] || []).filter((id) => habits.some((x) => x.id === id)).length / habits.length,
+  }));
+  const cg = comp.filter((x) => x.good), cs = comp.filter((x) => !x.good);
+  let body = '';
+  if (!rows.length) body += needMore(Math.min(days.length, 5), 5, 'días con hábitos marcados y su noche siguiente');
+  else body += `<div class="hab-link">${rows.slice(0, 5).map((r) => {
+    const better = r.dm >= 10 || r.dq >= 0.4, worse = r.dm <= -10 || r.dq <= -0.4;
+    const txt = better ? 'duermes mejor' : worse ? 'duermes peor' : 'casi igual';
+    return `<div class="hl ${better ? 'up' : worse ? 'down' : ''}">${icon(r.hb.icon || 'otros')}<span><b>${esc(r.hb.name)}</b><small>Las noches después: ${txt}</small></span>
+      <em>${Math.abs(r.dm) >= 5 ? sign(r.dm) : '±0'}${Math.abs(r.dq) >= 0.3 ? `<small>${r.dq > 0 ? '▲' : '▼'} calidad</small>` : ''}</em></div>`;
+  }).join('')}</div><p class="muted small">Comparo las noches después de los días que sí lo hiciste contra los que no.</p>`;
+  if (cg.length >= 2 && cs.length >= 2) {
+    const a = Math.round(avgOf(cg.map((x) => x.p)) * 100), b = Math.round(avgOf(cs.map((x) => x.p)) * 100);
+    body += `<p class="link-head">${a - b >= 10 ? 'Y al revés: después de una buena noche cumples' : 'Tus hábitos casi no dependen de cómo dormiste: tras una buena noche cumples'} <b>${a}%</b>; tras una noche corta, <b>${b}%</b>.</p>
+      ${vsBars([{ label: 'Buena noche', n: cg.length, v: a }, { label: 'Noche corta', n: cs.length, v: b, cls: 'b' }], 100, (v) => `${v}%`)}`;
+  }
+  return `<div class="card link-card"><h3>${icon('mod_habitos', 'mini')} Sueño × hábitos</h3>${body}</div>`;
+}
+
+function caffeineLink() {
+  const title = `<h3>${icon('cafe', 'mini')} Sueño × cafeína</h3>`;
+  if (typeof drinksData !== 'function') return '';
+  const dd = drinksData();
+  if (!dd.log.length) return `<div class="card link-card">${title}<p class="muted small">Registra tus cafés y bebidas en <a href="../bebidas/" data-nav>Bebidas</a> y aquí verás cómo duermes cuando tomas cafeína tarde.</p></div>`;
+  const first = dd.log.map((x) => x.at.slice(0, 10)).sort()[0];
+  // Día D → noche que termina la mañana de D+1; cafeína que quedaba al acostarte.
+  const rows = linkDays().filter((d) => d >= first).map((d) => {
+    const n = store.data.nights[addDays(d, 1)];
+    if (!n?.minutes || !n.bed) return null;
+    const [bh, bm] = n.bed.split(':').map(Number);
+    const bed = dateOf(bh < 12 ? addDays(d, 1) : d); bed.setHours(bh, bm, 0, 0);
+    const last = dd.log.filter((x) => x.caf && x.at.slice(0, 10) === d).map((x) => x.at.slice(11)).sort().pop() || null;
+    return { d, n, mg: caffeineAt(bed, dd), last };
+  }).filter(Boolean);
+  const late = rows.filter((r) => r.mg >= 50), ok = rows.filter((r) => r.mg < 50);
+  if (late.length < 2 || ok.length < 2) {
+    return `<div class="card link-card">${title}${needMore(Math.min(rows.length, 6), 6, 'noches con tus bebidas del día anterior (y que haya días con y sin cafeína tarde)')}
+      <p class="muted small">Cuento como "cafeína tarde" llegar a dormir con 50 mg o más en el cuerpo.</p></div>`;
+  }
+  const mL = avgOf(late.map((r) => r.n.minutes)), mO = avgOf(ok.map((r) => r.n.minutes));
+  const qL = avgOf(late.map((r) => r.n.quality || 3)), qO = avgOf(ok.map((r) => r.n.quality || 3));
+  const diff = mO - mL;
+  const head = diff >= 15
+    ? `Los días que llegas a dormir con cafeína duermes <b>${hm(Math.round(diff))} menos</b>${qO - qL >= 0.3 ? ' y peor' : ''}.`
+    : diff <= -15 ? `Con cafeína tarde no duermes menos (incluso ${hm(Math.round(-diff))} más), pero fíjate en la calidad.`
+    : `La cafeína tarde casi no cambia cuánto duermes${qO - qL >= 0.3 ? ', pero sí lo bien que duermes' : ''}.`;
+  const lastTimes = ok.map((r) => r.last).filter(Boolean).sort();
+  const safe = lastTimes.length ? lastTimes[lastTimes.length - 1] : null;
+  const max = Math.max(mL, mO, store.data.goal || 480);
+  return `<div class="card link-card">${title}<p class="link-head">${head}</p>
+    ${vsBars([{ label: 'Sin cafeína', n: ok.length, v: mO }, { label: 'Con cafeína', n: late.length, v: mL, cls: 'b' }], max, (v) => hShort(Math.round(v)))}
+    <div class="q-vs"><span>Calidad sin cafeína: <b>${qOf(Math.round(qO)).name}</b></span><span>Con cafeína: <b>${qOf(Math.round(qL)).name}</b></span></div>
+    ${safe ? `<p class="muted small">Tu café más tarde que no te afectó fue a las ${clock12(safe)}</p>` : ''}
+    <p class="muted small">"Con cafeína" = te quedaban 50 mg o más al acostarte (cada ~5 h se va la mitad).</p></div>`;
+}
+
+function linksSection() {
+  return `<h2>Lo que mueve tu sueño</h2>
+    <div class="links">${moodLink()}${habitsLink()}${caffeineLink()}</div>
+    <p class="muted small disclaimer">Son relaciones en tus propios datos de los últimos ${LINK_DAYS} días, no causas seguras. Entre más registres, más claras se ven.</p>`;
+}
+
 function renderInsights() {
   const list = nightsSorted();
   const box = $('#insights');
@@ -315,6 +454,7 @@ function renderInsights() {
   const tips = tipsFor(date, n, s);
   box.innerHTML = `
     ${debtCard()}
+    ${linksSection()}
     ${s ? `<h2>Calificación</h2>
     <div class="card score-card">
       <div class="score-main">
