@@ -212,7 +212,7 @@ function drinkSheet(drinkId, logId = null, size = null) {
   const base = drinkById(log?.drinkId || drinkId, d) || { id: 'otra', name: log?.name || 'Bebida', icon: 'mod_bebidas', sugar: log?.sugar || 0, caf: log?.caf || 0 };
   const fin = financeData();
   const st = { size: log?.size || (base.sb ? (size || 'Grande') : null), cardId: fin?.lastCardId || fin?.cards?.[0]?.id || null, toFin: false };
-  const mult = () => (base.sb ? (SB.find((x) => x[0] === st.size) || SB[1])[1] : 1);
+  const mult = () => sizeMult(base, st.size);
   const sheet = openSheet(`
     <div class="ds-head">${icon(base.icon)}<div><h3>${esc(base.name)}</h3><small class="muted">${esc(base.group || '')}</small></div></div>
     ${base.sb ? '<div class="field"><div class="label">Tamaño</div><div class="chips" id="dSize"></div></div>' : ''}

@@ -10,6 +10,13 @@ const SUGAR_MAX = 50;     // g al día: límite general (OMS, 10% de las calorí
 const CAFFEINE_MAX = 400; // mg al día: límite general para adultos sanos
 const HALF_LIFE_H = 5;    // vida media típica de la cafeína (varía de 2 a 10 h según la persona)
 const SB = [['Alto', 0.75], ['Grande', 1], ['Venti', 1.33]];
+// Las bebidas de espresso agitado van por shots: Alto 2, Grande 3, Venti 4.
+const SHOTS = { Alto: 2 / 3, Grande: 1, Venti: 4 / 3 };
+function sizeMult(base, size) {
+  if (!base?.sb) return 1;
+  const sz = size || 'Grande';
+  return base.shots ? (SHOTS[sz] || 1) : ((SB.find((x) => x[0] === sz) || SB[1])[1]);
+}
 
 // sugar en g, caf en mg (tamaño base). sb: tiene tamaños de Starbucks.
 const DRINKS = [
@@ -25,6 +32,8 @@ const DRINKS = [
   { id: 'cafe-casa', name: 'Café de casa (taza)', group: 'Café', icon: 'cafe', sugar: 0, caf: 95 },
   { id: 'cafe-azucar', name: 'Café con azúcar (taza)', group: 'Café', icon: 'cafe', sugar: 8, caf: 95 },
   { id: 'espresso', name: 'Espresso', group: 'Café', icon: 'cafe', sugar: 0, caf: 75 },
+  { id: 'shaken-brown', name: 'Shaken espresso (brown sugar, avena)', group: 'Starbucks', icon: 'cafe', sugar: 13, caf: 255, sb: true, shots: true },
+  { id: 'shaken', name: 'Shaken espresso', group: 'Starbucks', icon: 'cafe', sugar: 14, caf: 255, sb: true, shots: true },
   { id: 'cold-brew', name: 'Cold brew', group: 'Café', icon: 'cafe', sugar: 0, caf: 205, sb: true },
   { id: 'descafe', name: 'Café descafeinado', group: 'Café', icon: 'cafe', sugar: 0, caf: 10, sb: true },
   { id: 'redbull', name: 'Red Bull (250 ml)', group: 'Energéticas y refrescos', icon: 'lata', sugar: 27, caf: 80 },
@@ -150,7 +159,7 @@ function caffeineBudget(now = new Date(), d = drinksData()) {
 // Cada bebida en cada tamaño.
 function drinkOptions(d = drinksData()) {
   return allDrinks(d).flatMap((x) => (x.sb
-    ? SB.map(([size, m]) => ({ base: x, size, sugar: Math.round(x.sugar * m), caf: Math.round(x.caf * m) }))
+    ? SB.map(([size]) => { const m = sizeMult(x, size); return { base: x, size, sugar: Math.round(x.sugar * m), caf: Math.round(x.caf * m) }; })
     : [{ base: x, size: null, sugar: x.sugar, caf: x.caf }]));
 }
 const optName = (o) => `${o.base.name}${o.size ? ` ${o.size}` : ''}`;

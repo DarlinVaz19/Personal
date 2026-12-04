@@ -271,7 +271,7 @@ function quickDrink(id, btn, size = null) {
   const base = drinkById(id);
   if (!base) return;
   const sz = base.sb ? (size || 'Grande') : null;
-  const m = base.sb ? (SB.find((x) => x[0] === sz) || SB[1])[1] : 1;
+  const m = sizeMult(base, sz);
   addDrinkLog({ drinkId: base.id, name: base.name, size: sz, sugar: Math.round(base.sugar * m), caf: Math.round(base.caf * m), price: base.price ?? null });
   replay(btn, 'just');
   burstFrom(btn, { count: 8, spread: 50, size: [6, 10] });
@@ -484,11 +484,11 @@ const TYPES = { gasto: 'Gasto', bebida: 'Bebida', pendiente: 'Pendiente', compra
 // Palabras que suenan a bebida → bebida del catálogo (las tuyas primero).
 const DRINK_WORDS = [
   [/refresher.*limonada|limonada.*refresher/, 'refresher-lim'], [/refresher/, 'refresher'], [/pink ?drink/, 'pink'],
-  [/frap+e|frappuccino/, 'frappe'], [/chai/, 'chai'], [/matcha/, 'matcha'], [/latte/, 'latte'], [/americano/, 'americano'],
+  [/shaken.*(brown|avena|oat)|(brown|avena|oat).*shaken/, 'shaken-brown'], [/shaken/, 'shaken'], [/frap+e|frappuccino/, 'frappe'], [/chai/, 'chai'], [/matcha/, 'matcha'], [/latte/, 'latte'], [/americano/, 'americano'],
   [/red ?bull.*(sin azucar|zero|sugar ?free)/, 'redbull-0'], [/red ?bull/, 'redbull'], [/monster/, 'monster'],
   [/coca.*(zero|sin azucar|light)/, 'coca-0'], [/coca.*600/, 'coca-600'], [/coca|refresco/, 'coca-lata'],
   [/jugo de caja|jumex|del valle/, 'jugo-caja'], [/jugo/, 'jugo-naranja'], [/limonada/, 'limonada'],
-  [/agua fresca|horchata|jamaica|tamarindo/, 'agua-fresca'], [/espresso/, 'espresso'], [/\bte (verde|negro|helado)|\btecito\b/, 'te'], [/\bcafe(cito)?\b/, 'cafe-casa'],
+  [/agua fresca|horchata|jamaica|tamarindo/, 'agua-fresca'], [/^espresso|\bespresso$|espresso \d/, 'espresso'], [/\bte (verde|negro|helado)|\btecito\b/, 'te'], [/\bcafe(cito)?\b/, 'cafe-casa'],
 ];
 function findDrink(t) {
   const d = drinksData();
@@ -502,7 +502,7 @@ function findDrink(t) {
 function drinkFrom(base, text, fin) {
   const t = norm(text);
   const size = base.sb ? (/\bventi\b/.test(t) ? 'Venti' : /\balto\b|\btall\b/.test(t) ? 'Alto' : 'Grande') : null;
-  const k = base.sb ? SB.find((x) => x[0] === size)[1] : 1;
+  const k = sizeMult(base, size);
   const price = parseAmount((text.match(/\$?\s*(\d+(?:[.,]\d{1,2})?)(?!\s*(ml|am|pm|h))/i) || [])[1] || '');
   const { card } = findCard(text, fin?.cards || []);
   return { type: 'bebida', drinkId: base.id, name: base.name, icon: base.icon, size, sugar: Math.round(base.sugar * k), caf: Math.round(base.caf * k), price: Number.isFinite(price) && price >= 10 ? price : null, cardId: (card || fin?.cards?.find((c) => c.id === fin?.lastCardId) || fin?.cards?.[0])?.id || null };
