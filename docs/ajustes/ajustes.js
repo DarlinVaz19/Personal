@@ -235,3 +235,22 @@ function bind() {
 bind();
 render();
 initPage();
+
+/* Versión y actualización forzada (no toca tus datos: solo la copia guardada de la app). */
+(async () => {
+  try {
+    const keys = await caches.keys();
+    const v = keys.find((k) => k.startsWith('mi-cielo-'));
+    $('#appVersion').textContent = `Versión: ${v ? v.replace('mi-cielo-', '') : 'sin guardar'}`;
+  } catch (e) { $('#appVersion').textContent = 'Versión: —'; }
+})();
+$('#forceUpdate').addEventListener('click', async (e) => {
+  e.currentTarget.textContent = 'Actualizando…';
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
+    await Promise.all(regs.map((r) => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('mi-cielo-')).map((k) => caches.delete(k)));
+  } catch (err) { /* sigue y recarga de todos modos */ }
+  location.replace(`${location.pathname}?v=${Date.now()}`);
+});
