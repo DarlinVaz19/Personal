@@ -241,6 +241,37 @@ function renderQuick() {
     </section>`;
 }
 
+// Los domingos: cómo te fue en la semana y qué viene.
+function renderWeek() {
+  if (new Date().getDay() !== 0 && !new URLSearchParams(location.search).has('semana')) return '';
+  const today = todayISO();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
+  const inWeek = (d) => d && d > addDays(today, -7) && d <= today;
+  const movs = read('finanzas.v1')?.movements || [];
+  const spent = movs.filter((m) => inWeek(m.date)).reduce((sum, m) => sum + ((m.type === 'gasto' || m.type === 'debo') ? m.amount : m.type === 'prestado' ? Math.max(0, m.amount - (m.owed ?? m.amount)) : 0), 0);
+  const h = read('habitos.v1');
+  const nh = h?.habits?.length || 0;
+  const hDone = days.reduce((sum, d) => sum + (h?.log?.[d] || []).filter((id) => h.habits.some((x) => x.id === id)).length, 0);
+  const nights = Object.entries(read('sueno.v1')?.nights || {}).filter(([k]) => inWeek(k)).map(([, n]) => n.minutes);
+  const moods = days.map((d) => read('diario.v1')?.entries?.[d]?.mood).filter(Boolean);
+  const top = Object.entries(moods.reduce((acc, m) => ({ ...acc, [m]: (acc[m] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0];
+  const ag = read('agenda.v1') || {};
+  const next = [...(ag.events || []), ...(ag.items || [])].filter((e) => e.date > today && e.date <= addDays(today, 7)).length;
+  const due = dueSoon().filter((x) => x.d >= 1).length;
+  const cell = (ic, v, k) => `<div class="wk">${icon(ic)}<b>${v}</b><small>${k}</small></div>`;
+  return `<h2>Tu semana</h2>
+    <section class="card week-card">
+      <div class="wk-grid">
+        ${cell('mod_finanzas', fmt(spent), 'gastaste')}
+        ${cell('mod_habitos', nh ? `${Math.round((hDone / (nh * 7)) * 100)}%` : '—', 'de hábitos')}
+        ${cell('mod_sueno', nights.length ? hoursText(nights.reduce((a, b) => a + b, 0) / nights.length).replace(' min', '') : '—', 'de sueño promedio')}
+        ${cell(top ? `mood_${top[0]}` : 'mod_diario', top ? MOODS.find((m) => m[0] === top[0])[1] : '—', 'te sentiste más')}
+      </div>
+      <p class="wk-next">${icon('mod_agenda', 'mini')}<span>La próxima semana: <b>${next}</b> cosa${next === 1 ? '' : 's'} en tu agenda${due ? ` y <b>${due}</b> por pagar o renovar` : ''}.</span></p>
+      <a class="link small" href="../resumen/" data-nav>Ver el resumen del mes ›</a>
+    </section>`;
+}
+
 function renderReminders() {
   if (hoyState().remindersDone) return '';
   return `<section class="card remind">
@@ -253,8 +284,8 @@ function render() {
   const part = partOfDay();
   $('#subtitle').textContent = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   const blocks = part === 'noche'
-    ? [renderHero(), renderHabits(), renderMood(), renderDay(), renderDue(), renderQuick()]
-    : [renderHero(), renderSync(), renderMood(), renderDay(), renderDue(), renderHabits(), renderQuick()];
+    ? [renderHero(), renderHabits(), renderMood(), renderWeek(), renderDay(), renderDue(), renderQuick()]
+    : [renderHero(), renderSync(), renderMood(), renderWeek(), renderDay(), renderDue(), renderHabits(), renderQuick()];
   blocks.push(renderReminders());
   blocks.push(`<button type="button" class="btn primary finish" id="finish">${part === 'noche' ? 'Cerrar mi día ✦' : 'Listo, a mi día ✦'}</button>
     <a class="link small all-sections" href="../" data-nav>Ver todas las secciones</a>`);

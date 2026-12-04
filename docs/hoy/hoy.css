@@ -92,3 +92,12 @@
 .finish { margin-top: 22px; }
 .all-sections { display: block; text-align: center; margin: 10px 0 24px; text-decoration: none; }
 .ok-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-contrast); display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; }
+
+.week-card { padding: 14px; }
+.wk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wk { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; background: var(--surface-2); }
+.wk .ic { width: 30px; height: 30px; }
+.wk b { font-size: 19px; }
+.wk small { color: var(--muted); font-size: 12.5px; }
+.wk-next { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 12px 0 6px; }
+.wk-next .ic.mini { width: 20px; height: 20px; flex: none; margin-top: 1px; }
