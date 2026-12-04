@@ -42,6 +42,54 @@ function renderHero() {
     </section>`;
 }
 
+
+// ¿Qué tomo ahora? Bebida y tamaño según tu sueño, la cafeína que ya traes y tu azúcar del día.
+function renderAdvice() {
+  const R = recommendDrinks();
+  const B = R.B;
+  const cafTxt = B.max >= 10
+    ? `Ahora te caben hasta <b>${B.max} mg</b> de cafeína`
+    : 'Ahora mejor <b>nada de cafeína</b>';
+  const why = B.byDay < B.byBed ? ' (para no pasar de 400 mg al día)' : ` para llegar a dormir (${fmtClock(B.w.bed)}) con menos de ${BED_OK_MG} mg`;
+  const sugarTxt = B.sugarIdealLeft > 0
+    ? ` y <b>${Math.round(B.sugarIdealLeft)} g</b> de azúcar para seguir en tu ideal.`
+    : B.sugarMaxLeft > 0 ? `. Ya llegaste a tu azúcar ideal: si es dulce, que sea poquita (te quedan ${Math.round(B.sugarMaxLeft)} g para el límite).`
+    : '. Ya pasaste el límite de azúcar de hoy: mejor algo sin azúcar.';
+  let note = '';
+  if (B.phase === 'early') note = 'Acabas de despertar: si puedes, espera como 1 h para la primera cafeína.';
+  else if (B.phase === 'late') note = `Ya pasó tu hora límite del café (${fmtClock(B.w.until)}). ${B.max >= 30 ? `Si de plano la necesitas, que sea poquita (máximo ${B.max} mg).` : ''}`;
+  else if (B.max < 40) note = `Ya llevas ${Math.round(B.t.caf)} mg hoy y a tu hora de dormir todavía te quedarían ≈ ${B.atBed} mg. Otra dosis te quitaría sueño profundo; si estás cansada, mejor agua, algo de comer o una siesta de 20 min.`;
+  else if (R.short) note = 'Dormiste poco: una dosis normal te ayuda, pero no le subas al tamaño; eso no paga la deuda de sueño.';
+  const row = (o, i) => `
+    <button type="button" class="rec ${i === 0 ? 'top' : ''}" data-rec="${esc(o.base.id)}" data-size="${esc(o.size || '')}" style="--i:${i}">
+      ${icon(o.base.icon)}
+      <span class="rec-t"><small>${esc(o.tag)}</small><b>${esc(optName(o))}</b>
+        <em>${o.caf} mg · ${o.sugar} g azúcar${o.caf ? ` · ≈ ${o.bedMg} mg al dormir` : ''}</em></span>
+      <span class="rec-go">+</span>
+    </button>`;
+  let favHtml = '';
+  if (R.fav) {
+    const f = R.fav;
+    const sizes = f.base.sb
+      ? `<div class="sz">${f.sizes.map((o) => `<button type="button" class="sz-chip ${o.fits ? 'ok' : 'no'}" data-rec="${esc(f.base.id)}" data-size="${esc(o.size)}">${o.fits ? '✓' : '✕'} ${esc(o.size)}<small>${o.caf} mg</small></button>`).join('')}</div>`
+      : '';
+    const txt = f.best
+      ? (f.base.sb ? `Tu ${esc(f.base.name)} hoy te queda hasta <b>${esc(f.best.size)}</b>.` : `Tu ${esc(f.base.name)} sí te queda ahora.`)
+      : `Tu ${esc(f.base.name)} hoy no: te dejaría ≈ ${f.sizes[0].bedMg} mg al dormir.`;
+    favHtml = `<div class="fav-fit"><p>${icon(f.base.icon, 'mini')}<span>${txt}${f.best && f.best.sugarTot > SUGAR_IDEAL && f.best.sugar > 0 ? ' Ojo con el azúcar.' : ''}</span></p>${sizes}</div>`;
+  }
+  return `<h2>¿Qué tomo ahora?</h2>
+    <section class="card advice-card">
+      <p class="adv-main">${cafTxt}${B.max >= 10 ? why : ''}${sugarTxt}</p>
+      ${note ? `<p class="cw-msg">${esc(note)}</p>` : ''}
+      <div class="recs">${R.picks.map(row).join('')}</div>
+      ${favHtml}
+      <details class="cw-how"><summary>¿Cómo lo elijo?</summary>
+        <p>Calculo cuánta cafeína te quedaría a tu hora de dormir con cada bebida y tamaño (se va la mitad cada ~5 h) y no te recomiendo nada que te deje más de ${BED_OK_MG} mg o te pase de 400 mg al día. Luego busco una dosis normal (más si dormiste poco), con poca azúcar según lo que ya llevas, y le doy prioridad a lo que sueles tomar. Toca una para registrarla.</p>
+      </details>
+    </section>`;
+}
+
 function renderCoffee() {
   const w = coffeeWindow();
   const now = nowHM();
@@ -148,7 +196,7 @@ function renderTip() {
 }
 
 function render() {
-  $('#view').innerHTML = [renderHero(), renderCoffee(), renderQuick(), renderToday(), renderWeek(), renderTip()].join('');
+  $('#view').innerHTML = [renderHero(), renderAdvice(), renderCoffee(), renderQuick(), renderToday(), renderWeek(), renderTip()].join('');
   applyPhoto();
 }
 
@@ -158,12 +206,12 @@ function financeData() {
   try { const f = JSON.parse(localStorage.getItem('finanzas.v1')); return f && Array.isArray(f.cards) ? f : null; } catch (e) { return null; }
 }
 
-function drinkSheet(drinkId, logId = null) {
+function drinkSheet(drinkId, logId = null, size = null) {
   const d = drinksData();
   const log = logId ? d.log.find((x) => x.id === logId) : null;
   const base = drinkById(log?.drinkId || drinkId, d) || { id: 'otra', name: log?.name || 'Bebida', icon: 'mod_bebidas', sugar: log?.sugar || 0, caf: log?.caf || 0 };
   const fin = financeData();
-  const st = { size: log?.size || (base.sb ? 'Grande' : null), cardId: fin?.lastCardId || fin?.cards?.[0]?.id || null, toFin: false };
+  const st = { size: log?.size || (base.sb ? (size || 'Grande') : null), cardId: fin?.lastCardId || fin?.cards?.[0]?.id || null, toFin: false };
   const mult = () => (base.sb ? (SB.find((x) => x[0] === st.size) || SB[1])[1] : 1);
   const sheet = openSheet(`
     <div class="ds-head">${icon(base.icon)}<div><h3>${esc(base.name)}</h3><small class="muted">${esc(base.group || '')}</small></div></div>
@@ -329,6 +377,7 @@ function bind() {
   $('#add').addEventListener('click', catalogSheet);
   document.addEventListener('click', (e) => {
     if (e.target.closest('.sheet')) return;
+    const r = e.target.closest('[data-rec]'); if (r) { drinkSheet(r.dataset.rec, null, r.dataset.size || null); return; }
     const f = e.target.closest('[data-drink]'); if (f) { drinkSheet(f.dataset.drink); return; }
     const l = e.target.closest('[data-log]'); if (l) { const x = drinksData().log.find((y) => y.id === l.dataset.log); if (x) drinkSheet(x.drinkId, x.id); return; }
     if (e.target.closest('#allDrinks')) { catalogSheet(); return; }

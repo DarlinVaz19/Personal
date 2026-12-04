@@ -116,3 +116,9 @@
 .dm-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 8px 4px; }
 .dm-chip .ic { width: 32px; height: 32px; }
 .dm-chip span { font-size: 11px; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dm-rec { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: inherit; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.dm-rec span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dm-rec small { font-size: 11.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; }
+.dm-rec em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.dm-rec i { font-style: normal; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 20px; flex: none; }
+.dm-rec:active { transform: scale(.98); }

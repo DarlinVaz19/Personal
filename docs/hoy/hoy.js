@@ -251,20 +251,32 @@ function renderDrinks() {
   return `<h2>Bebidas</h2>
     <section class="card drinks-mini">
       <p class="dm-line">${icon('cafe', 'mini')}<span>${line}</span></p>
+      ${recLine()}
       <p class="dm-today">Hoy: <b>${Math.round(t.sugar)} g</b> de azúcar${t.sugar > SUGAR_IDEAL ? ` <span class="${t.sugar > SUGAR_MAX ? 'bad' : 'meh'}">(${t.sugar > SUGAR_MAX ? 'pasaste el límite' : 'más de lo ideal'})</span>` : ''} · <b>${Math.round(t.caf)} mg</b> de cafeína</p>
       <div class="dm-chips">${drinkFavs().map((x) => `<button type="button" class="dm-chip" data-qdrink="${esc(x.id)}">${icon(x.icon)}<span>${esc(x.name.replace(/ \(.*\)$/, ''))}</span></button>`).join('')}</div>
       <a class="link small more" href="../bebidas/" data-nav>Ver más en Bebidas ›</a>
     </section>`;
 }
 
-function quickDrink(id, btn) {
+function recLine() {
+  const R = recommendDrinks();
+  const o = R.picks[0];
+  if (!o) return '';
+  const lead = R.wantCaf ? 'Ahora te conviene' : 'Ahora mejor algo sin cafeína';
+  return `<button type="button" class="dm-rec" data-qdrink="${esc(o.base.id)}" data-size="${esc(o.size || '')}">
+    <span><small>${lead}</small><b>${esc(optName(o))}</b><em>${o.caf} mg · ${o.sugar} g azúcar</em></span><i>+</i></button>`;
+}
+
+function quickDrink(id, btn, size = null) {
   const base = drinkById(id);
   if (!base) return;
-  addDrinkLog({ drinkId: base.id, name: base.name, size: base.sb ? 'Grande' : null, sugar: base.sugar, caf: base.caf, price: base.price ?? null });
+  const sz = base.sb ? (size || 'Grande') : null;
+  const m = base.sb ? (SB.find((x) => x[0] === sz) || SB[1])[1] : 1;
+  addDrinkLog({ drinkId: base.id, name: base.name, size: sz, sugar: Math.round(base.sugar * m), caf: Math.round(base.caf * m), price: base.price ?? null });
   replay(btn, 'just');
   burstFrom(btn, { count: 8, spread: 50, size: [6, 10] });
   const t = dayTotals(todayISO());
-  toast(`${base.name}${base.sb ? ' Grande' : ''} ✓ · hoy ${Math.round(t.sugar)} g azúcar · ${Math.round(t.caf)} mg`);
+  toast(`${base.name}${sz ? ` ${sz}` : ''} ✓ · hoy ${Math.round(t.sugar)} g azúcar · ${Math.round(t.caf)} mg`);
   const old = $('.drinks-mini');
   const tmp = document.createElement('div');
   tmp.innerHTML = renderDrinks();
@@ -771,7 +783,7 @@ function bind() {
       refreshHero();
       return;
     }
-    const qd = e.target.closest('[data-qdrink]'); if (qd) { quickDrink(qd.dataset.qdrink, qd); return; }
+    const qd = e.target.closest('[data-qdrink]'); if (qd) { quickDrink(qd.dataset.qdrink, qd, qd.dataset.size || null); return; }
     const qt = e.target.closest('[data-qtype]'); if (qt) { quickState.forced = qt.dataset.qtype; paintQuick(); return; }
     if (e.target.closest('#quickSave')) { saveQuick(); return; }
     if (e.target.closest('#finish')) {
