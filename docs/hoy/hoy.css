@@ -101,3 +101,6 @@
 .wk small { color: var(--muted); font-size: 12.5px; }
 .wk-next { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 12px 0 6px; }
 .wk-next .ic.mini { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.debt-line { font-weight: 600; }
+.debt-line.lvl-mid { color: var(--warn) !important; }
+.debt-line.lvl-high { color: var(--out) !important; }

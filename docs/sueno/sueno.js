@@ -234,6 +234,8 @@ function tipsFor(date, n, s) {
   if (by.deep && by.deep.v < 0.8) tips.push({ icon: 'ejercicio', t: 'Tu sueño profundo salió bajo. El ejercicio regular (no muy cerca de dormir), un cuarto fresco y evitar alcohol en la noche suelen ayudar.' });
   if (by.rem && by.rem.v < 0.8) tips.push({ icon: 'mood_feliz', t: 'Tu REM salió bajo. El REM se concentra al final de la noche, así que dormir completo ayuda; el alcohol también lo reduce.' });
   if (by.cons && by.cons.v < 0.7) tips.push({ icon: 'moon', t: 'Te dormiste lejos de tu hora habitual. Acostarte y despertar a la misma hora, también en fin de semana, ayuda a tu reloj biológico.' });
+  const debt = computeSleepDebt(store.data);
+  if (debt && debt.debt >= 180) tips.unshift({ icon: 'dormir', t: `Llevas ${hm(debt.debt)} de deuda de sueño. Mejor pagarla poco a poco (30–60 min más por noche) que con una sola noche larguísima o siestas muy largas.` });
   if (n?.napMinutes > 45) tips.push({ icon: 'mood_calma', t: `Tu siesta duró ${hm(n.napMinutes)}. Las siestas cortas (20–30 min) y antes de las 3 p. m. afectan menos el sueño de la noche.` });
   const general = [
     { icon: 'comida', t: 'La cafeína puede seguir en tu cuerpo 5 horas o más: intenta tu último café antes de las 2 p. m.' },
@@ -270,6 +272,40 @@ const FACTS = [
 ];
 let factIdx = Math.floor(Date.now() / 86400000) % FACTS.length;
 
+const clock12 = (t) => { const d = new Date(); d.setHours(...t.split(':').map(Number), 0, 0); return d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }); };
+
+// Deuda de sueño: cuánto te falta contra tu meta en los últimos 14 días y cómo pagarla.
+function debtCard() {
+  const D = computeSleepDebt(store.data);
+  if (!D) return `<h2>Deuda de sueño</h2><div class="card debt-card"><p class="muted">Necesito al menos 3 noches de las últimas 2 semanas para calcularla.</p></div>`;
+  const max = 180;
+  const bars = D.days.map((x, i) => {
+    const lbl = dateOf(x.d).toLocaleDateString('es-MX', { weekday: 'narrow' }).toUpperCase();
+    if (x.diff === null) return `<div class="db none" title="Sin datos"><span class="db-up"></span><span class="db-down"></span><small>${lbl}</small></div>`;
+    const h = Math.max(6, Math.min(1, Math.abs(x.diff) / max) * 100);
+    const owe = x.diff > 0;
+    return `<div class="db ${owe ? 'owe' : 'paid'} ${i < 7 ? 'old' : ''}" title="${owe ? 'Faltaron' : 'De más'} ${hm(Math.abs(x.diff))}">
+      <span class="db-up">${owe ? '' : `<i style="height:${h}%"></i>`}</span><span class="db-down">${owe ? `<i style="height:${h}%"></i>` : ''}</span><small>${lbl}</small></div>`;
+  }).join('');
+  const plan = D.debt < 60
+    ? 'Vas al corriente con tu meta. ¡Sigue así!'
+    : `Para pagarla sin desvelarte: duerme <b>${D.extra} min</b> extra unas <b>${D.payNights} noche${D.payNights === 1 ? '' : 's'}</b>.`;
+  return `<h2>Deuda de sueño</h2>
+    <div class="card debt-card lvl-${D.level}">
+      <div class="debt-top">
+        <div><small>Últimas 2 semanas</small><b id="debtNum">${D.debt ? hm(D.debt) : '0 min'}</b></div>
+        <span class="badge debt-badge">${esc(D.name)}</span>
+      </div>
+      <div class="debt-bars" aria-hidden="true">${bars}</div>
+      <div class="debt-legend"><span><i class="owe"></i> te faltó</span><span><i class="paid"></i> dormiste de más</span></div>
+      <p class="debt-plan">${plan}</p>
+      ${D.bedtime ? `<p class="debt-bed">${icon('dormir', 'mini')}<span>Hoy acuéstate a las <b>${clock12(D.bedtime.bed)}</b> para despertar a las ${clock12(D.bedtime.wake)}${D.extra ? ` con ${D.extra} min de abono` : ''}.</span></p>` : ''}
+      <details class="debt-how"><summary>¿Cómo se calcula?</summary>
+        <p>Comparo cada noche (con siestas) contra tu meta de ${hm(D.goal)}. Las últimas 7 noches cuentan completas y las 7 anteriores a la mitad. Dormir de más abona hasta 1 h por noche, y las noches sin datos no cuentan. La hora sugerida usa tu hora promedio de despertar, tu meta y 15 min para quedarte dormida.</p>
+      </details>
+    </div>`;
+}
+
 function renderInsights() {
   const list = nightsSorted();
   const box = $('#insights');
@@ -278,6 +314,7 @@ function renderInsights() {
   const s = sleepScore(date, n);
   const tips = tipsFor(date, n, s);
   box.innerHTML = `
+    ${debtCard()}
     ${s ? `<h2>Calificación</h2>
     <div class="card score-card">
       <div class="score-main">

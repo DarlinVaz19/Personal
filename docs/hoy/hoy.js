@@ -153,7 +153,7 @@ function renderSync() {
   const sleepLine = night ? `
     <a class="sleep-line" href="../sueno/" data-nav>
       ${icon('mod_sueno')}
-      <span><b>Dormiste ${hoursText(night.minutes)}</b><small>${clock12(night.bed)} → ${clock12(night.wake)}${night.napMinutes ? ` · siesta ${night.napMinutes} min` : ''}</small></span>
+      <span><b>Dormiste ${hoursText(night.minutes)}</b><small>${clock12(night.bed)} → ${clock12(night.wake)}${night.napMinutes ? ` · siesta ${night.napMinutes} min` : ''}</small>${(() => { const D = computeSleepDebt(read('sueno.v1')); return D && D.debt >= 60 ? `<small class="debt-line lvl-${D.level}">Deuda de sueño: ${hoursText(D.debt)}${D.bedtime ? ` · hoy a dormir ${clock12(D.bedtime.bed)}` : ''}</small>` : ''; })()}</span>
       <span class="stars">${'★'.repeat(night.quality || 0)}${'☆'.repeat(5 - (night.quality || 0))}</span>
     </a>` : '';
   if (synced) {

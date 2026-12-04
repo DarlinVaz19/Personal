@@ -211,3 +211,40 @@ function importEverything(text) {
   }
   return res;
 }
+
+/* ---------------- Deuda de sueño ---------------- */
+
+// Lo que te faltó dormir contra tu meta en los últimos 14 días (siestas incluidas).
+// Las últimas 7 noches cuentan completas y las 7 anteriores a la mitad: lo reciente pesa más.
+// Dormir de más abona, hasta 1 h por noche. Las noches sin datos no cuentan.
+function computeSleepDebt(data, today = todayISO()) {
+  const goal = data?.goal || 480;
+  const nights = data?.nights || {};
+  const days = [];
+  let debt = 0, counted = 0;
+  for (let i = 13; i >= 0; i--) {
+    const d = addDays(today, -i);
+    const n = nights[d];
+    if (!n || !n.minutes) { days.push({ d, diff: null }); continue; }
+    const diff = goal - (n.minutes + (n.napMinutes || 0));
+    debt += (i < 7 ? 1 : 0.5) * Math.max(-60, diff);
+    counted++;
+    days.push({ d, diff });
+  }
+  if (counted < 3) return null;
+  debt = Math.max(0, Math.round(debt));
+  const level = debt < 60 ? 'ok' : debt < 180 ? 'low' : debt < 360 ? 'mid' : 'high';
+  const name = { ok: 'Al corriente', low: 'Baja', mid: 'Moderada', high: 'Alta' }[level];
+  // Plan para pagarla: un rato extra cada noche (sin pasarse de 1 h).
+  const extra = debt >= 300 ? 60 : debt >= 150 ? 45 : debt >= 60 ? 30 : 0;
+  const payNights = extra ? Math.ceil(debt / extra) : 0;
+  // Hora sugerida para acostarte: tu hora habitual de despertar − meta − extra − 15 min para dormirte.
+  const wakes = days.slice(-7).map((x) => nights[x.d]?.wake).filter(Boolean).map((t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
+  let bedtime = null;
+  if (wakes.length) {
+    const wake = Math.round(wakes.reduce((a, b) => a + b, 0) / wakes.length / 5) * 5;
+    const bed = ((wake - goal - extra - 15) % 1440 + 1440) % 1440;
+    bedtime = { bed: syncHHMM(bed), wake: syncHHMM(wake) };
+  }
+  return { debt, level, name, extra, payNights, bedtime, days, counted, goal };
+}

@@ -93,3 +93,32 @@
 .fact p { font-size: 16.5px; line-height: 1.45; margin: 8px 4px 6px; }
 [data-style="journal"] .fact p { font-family: var(--serif); font-style: italic; font-size: 18px; }
 .fact p.enter { animation: viewIn .4s ease-out; }
+
+/* Deuda de sueño */
+.debt-card { padding: 16px; }
+.debt-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.debt-top small { color: var(--muted); font-size: 13px; display: block; }
+.debt-top b { font-size: 30px; letter-spacing: -0.02em; }
+.lvl-ok .debt-badge { background: color-mix(in srgb, var(--in) 18%, transparent); color: var(--in); }
+.lvl-low .debt-badge { background: var(--accent-soft); }
+.lvl-mid .debt-badge { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.lvl-high .debt-badge { background: color-mix(in srgb, var(--out) 18%, transparent); color: var(--out); }
+.debt-bars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; margin: 14px 0 6px; }
+.db { display: grid; grid-template-rows: 34px 46px auto; text-align: center; }
+.db-up, .db-down { position: relative; display: block; }
+.db-up { border-bottom: 1.5px solid var(--border); }
+.db i { position: absolute; left: 15%; right: 15%; border-radius: 4px; display: block; }
+.db-up i { bottom: 0; background: var(--in); opacity: .8; border-radius: 4px 4px 0 0; }
+.db-down i { top: 0; background: var(--out); opacity: .75; border-radius: 0 0 4px 4px; }
+.db.none .db-down::before { content: ""; position: absolute; left: 35%; right: 35%; top: 4px; height: 4px; border-radius: 2px; background: var(--border); }
+.db small { font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+.debt-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.debt-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; }
+.debt-legend i.owe { background: var(--out); opacity: .75; }
+.debt-legend i.paid { background: var(--in); opacity: .8; }
+.debt-plan { margin: 12px 0 6px; font-size: 14.5px; }
+.debt-bed { display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; margin: 6px 0; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.debt-bed .ic.mini { width: 22px; height: 22px; flex: none; }
+.debt-how summary { font-size: 13px; color: var(--accent); margin-top: 6px; cursor: pointer; }
+.debt-how p { font-size: 13px; color: var(--muted); }
+.db.old i { opacity: .38; }
