@@ -1,10 +1,10 @@
 // Service worker de "Mi cielo": permite abrir todas las secciones sin internet.
 // Sube CACHE cuando cambies archivos para que el teléfono descargue la versión nueva.
-const CACHE = 'mi-cielo-v26';
+const CACHE = 'mi-cielo-v27';
 const ASSETS = [
   './', 'index.html', 'hub.js', 'hub.css', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  'shared/base.css', 'shared/core.js', 'shared/icons.js', 'shared/theme-early.js',
+  'shared/base.css', 'shared/core.js', 'shared/icons.js', 'shared/theme-early.js', 'shared/sync.js',
   'finanzas/', 'finanzas/index.html', 'finanzas/app.js', 'finanzas/finanzas.css',
   'ideas/', 'ideas/index.html', 'ideas/ideas.js', 'ideas/ideas.css',
   'gatos/', 'gatos/index.html', 'gatos/gatos.js', 'gatos/gatos.css',
@@ -16,6 +16,7 @@ const ASSETS = [
   'agenda/', 'agenda/index.html', 'agenda/agenda.js', 'agenda/agenda.css',
   'arreglo/', 'arreglo/index.html', 'arreglo/arreglo.js', 'arreglo/arreglo.css',
   'brain/', 'brain/index.html', 'brain/brain.js', 'brain/brain.css',
+  'hoy/', 'hoy/index.html', 'hoy/hoy.js', 'hoy/hoy.css',
   'resumen/', 'resumen/index.html', 'resumen/resumen.js', 'resumen/resumen.css',
   'ajustes/', 'ajustes/index.html', 'ajustes/ajustes.js',
 ];

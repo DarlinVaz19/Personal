@@ -11,6 +11,7 @@ Se abre en `https://darlinvaz19.github.io/Personal/` y se instala desde Safari c
 
 | Sección | Qué hace |
 |---|---|
+| **Hoy** | Check-in de un minuto que se abre solo al empezar la mañana, tarde o noche: sincroniza sueño y calendario de un toque (lee lo que copió tu atajo), muestra tu día y lo que sigue, pagos y renovaciones próximos, hábitos para palomear, cómo te sientes y "lo mejor de hoy". Tiene **Anotar rápido** ("320 sushi nu", "comprar croquetas", "dentista 5pm", "idea: …") y arma recordatorios para el Calendario del iPhone (.ics). |
 | **Inicio** | Pase de abordar del día y los iconos de cada sección (se reordenan manteniendo presionado o con "Ordenar iconos"). La lista **Hoy** (fechas cercanas, cuidados de gatos, hábitos, compras, deudas) se puede activar en Ajustes. |
 | **Finanzas** | Gastos con tarjeta (Débito/Crédito Banamex, Débito Nu, Efectivo), préstamos y deudas en ambos sentidos ("Me prestaron", "Presté dinero", "Pagué por alguien"…) agrupadas por persona con su detalle, y un **pase de abordar** en imagen para mandarle a cada quien lo que debe; ingresos. Movimientos como pase de abordar y resumen como bitácora de vuelo. |
 | **Vision board** | Post-its y fotos estilo polaroid que se arrastran y giran libremente; etiquetas, favoritas, "¡Hecho!"; si una nota tiene fecha aparece en Countdown. |
@@ -33,7 +34,7 @@ docs/
   index.html, hub.js, hub.css     pantalla de inicio
   sw.js, manifest.webmanifest     app instalable y sin internet
   shared/                         estilos, iconos, temas, efectos y jets compartidos
-  finanzas/ ideas/ (Vision board) gatos/ habitos/ diario/ (Mi día) sueno/ compras/ fechas/ (Countdown) agenda/ arreglo/ brain/ (Second brain) resumen/ ajustes/
+  hoy/ finanzas/ ideas/ (Vision board) gatos/ habitos/ diario/ (Mi día) sueno/ compras/ fechas/ (Countdown) agenda/ arreglo/ brain/ (Second brain) resumen/ ajustes/
 ```
 
 ### Publicar cambios

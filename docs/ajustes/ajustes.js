@@ -59,6 +59,12 @@ function renderHomeView() {
     `<button type="button" class="chip" data-home="${id}" aria-pressed="${v === id}">${n}</button>`).join('');
 }
 
+function renderStartHoy() {
+  const v = settings.data.startInHoy === false ? 'no' : 'si';
+  $('#startHoy').innerHTML = [['si', 'Empezar en Hoy'], ['no', 'Empezar en los iconos']].map(([id, n]) =>
+    `<button type="button" class="chip" data-starthoy="${id}" aria-pressed="${v === id}">${n}</button>`).join('');
+}
+
 function renderPlanes() {
   const v = settings.data.planes === 'todos' ? 'todos' : 'fondo';
   $('#planes').innerHTML = [['fondo', 'Solo en el fondo'], ['todos', 'También despegues y aterrizajes']].map(([id, n]) =>
@@ -93,7 +99,7 @@ function pinSheet(mode) {
   });
 }
 
-function render() { renderThemes(); renderLock(); renderHomeView(); renderPlanes(); renderPhoto(); renderBackup(); }
+function render() { renderThemes(); renderLock(); renderHomeView(); renderStartHoy(); renderPlanes(); renderPhoto(); renderBackup(); }
 
 async function exportJson() {
   settings.data.lastBackup = Date.now();
@@ -154,6 +160,15 @@ function bind() {
     settings.save();
     renderHomeView();
     toast(settings.data.showToday ? 'Inicio mostrará la lista "Hoy"' : 'Inicio mostrará solo los iconos');
+  });
+
+  $('#startHoy').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-starthoy]');
+    if (!b) return;
+    settings.data.startInHoy = b.dataset.starthoy === 'si';
+    settings.save();
+    renderStartHoy();
+    toast(settings.data.startInHoy ? 'La app empezará en Hoy' : 'La app empezará en los iconos');
   });
 
   $('#planes').addEventListener('click', (e) => {

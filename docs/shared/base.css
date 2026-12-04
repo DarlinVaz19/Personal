@@ -257,11 +257,11 @@ h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: v
 
 .field { margin-bottom: 14px; }
 .label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px 2px; }
-.field input, .field select, select {
+.field input, .field select, select, .quick-row input {
   width: 100%; background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px; padding: 12px 14px; min-height: 48px; outline: 0;
 }
-.field input:focus, select:focus, .amount:focus-within { border-color: var(--accent); }
+.field input:focus, .quick-row input:focus, select:focus, .amount:focus-within { border-color: var(--accent); }
 .hint { font-size: 13px; color: var(--muted); margin: 6px 2px 0; }
 
 .row { display: flex; gap: 8px; align-items: center; }

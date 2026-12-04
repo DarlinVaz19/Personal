@@ -37,6 +37,11 @@ function stats() {
   out.habitsDone = doneToday.length;
 
   out.mood = read('diario.v1')?.entries?.[today]?.mood || null;
+  // Check-in de Hoy: sincronizar (en la mañana), ánimo y hábitos.
+  const synced = settings.data.hoy?.syncedAt && isoOf(new Date(settings.data.hoy.syncedAt)) === today;
+  const hoySteps = [!!out.mood, !habits.length || doneToday.length >= habits.length];
+  if (new Date().getHours() < 18) hoySteps.push(!!synced || !!read('sueno.v1')?.nights?.[today]);
+  out.hoy = { done: hoySteps.filter(Boolean).length, total: hoySteps.length };
 
   // Próximo evento de hoy en la agenda
   const ag = read('agenda.v1') || {};
@@ -205,8 +210,9 @@ const edit = { on: false, timer: null, drag: null };
 function applyOrder(tiles) {
   const order = settings.data.tileOrder || [];
   return tiles.slice().sort((a, b) => {
-    const ia = order.indexOf(a.href), ib = order.indexOf(b.href);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    // Lo nuevo va al final, menos "Hoy", que va primero.
+    const pos = (t) => { const i = order.indexOf(t.href); return i >= 0 ? i : t.href === 'hoy/' ? -1 : 99; };
+    return pos(a) - pos(b);
   });
 }
 
@@ -234,12 +240,22 @@ function bindReorder() {
 
   // Mientras se edita, los iconos no abren su sección.
   document.addEventListener('click', (e) => {
-    if (edit.on && e.target.closest('.tile')) { e.preventDefault(); e.stopPropagation(); }
+    if (!edit.on || !e.target.closest('.tile')) return;
+    e.preventDefault(); e.stopPropagation();
+    // Ocultar o mostrar una sección.
+    const hb = e.target.closest('[data-hide]');
+    if (!hb) return;
+    const href = hb.dataset.hide;
+    const hidden = new Set(settings.data.hiddenTiles || []);
+    if (hidden.has(href)) hidden.delete(href); else hidden.add(href);
+    settings.data.hiddenTiles = [...hidden];
+    saveOrder();
+    renderTiles(hubStats);
   }, true);
 
   grid.addEventListener('pointerdown', (e) => {
     const tile = e.target.closest('.tile');
-    if (!tile) return;
+    if (!tile || e.target.closest('[data-hide]')) return;
     if (!edit.on) {
       // Mantener presionado para entrar al modo edición.
       const sx = e.clientX, sy = e.clientY;
@@ -304,7 +320,10 @@ function bindReorder() {
   $('#editStart').addEventListener('click', (e) => { e.preventDefault(); setEditing(true); });
 }
 
+let hubStats = null;
+
 function renderTiles(s) {
+  hubStats = s;
   const care = s.nextCare;
   let gatosSub = s.cats.length ? `${s.cats.length} gatit${s.cats.length === 1 ? 'o' : 'os'}` : 'Agrega a tu gatito';
   if (care) {
@@ -312,7 +331,9 @@ function renderTiles(s) {
     const d = daysBetween(todayISO(), care.next);
     gatosSub = `${cat ? cat.name + ': ' : ''}${d < 0 ? 'cuidado pendiente' : d === 0 ? 'cuidado hoy' : `cuidado en ${d} día${d === 1 ? '' : 's'}`}`;
   }
+  const st = s.hoy;
   const tiles = [
+    { href: 'hoy/', icon: 'mod_hoy', name: 'Hoy', sub: st.done === st.total ? 'Check-in listo ✦' : `Check-in: ${st.done} de ${st.total}` },
     { href: 'finanzas/', icon: 'mod_finanzas', name: 'Finanzas', sub: `${fmt(s.monthSpent)} este mes` },
     { href: 'ideas/', icon: 'mod_ideas', name: 'Vision board', sub: s.ideasOpen ? `${s.ideasOpen} nota${s.ideasOpen === 1 ? '' : 's'} en tu tablero` : 'Tus sueños y metas' },
     { href: 'gatos/', icon: 'mod_gatos', name: 'Gatos', sub: gatosSub },
@@ -325,15 +346,31 @@ function renderTiles(s) {
     { href: 'fechas/', icon: 'mod_fechas', name: 'Countdown', sub: s.nextDate ? `${s.nextDate.name} · ${s.nextDate.when}` : 'Cumpleaños y eventos' },
     { href: 'sueno/', icon: 'mod_sueno', name: 'Sueño', sub: s.sleep ? `Anoche: ${Math.floor(s.sleep.minutes / 60)} h ${Math.round(s.sleep.minutes % 60)} min` : '¿Cómo dormiste?' },
   ];
+  const hidden = new Set(settings.data.hiddenTiles || []);
   $('#tiles').innerHTML = applyOrder(tiles).map((t, i) => `
-    <a class="tile ${t.wide ? 'wide' : ''}" href="${t.href}" data-nav style="--i:${i}">
+    <a class="tile ${t.wide ? 'wide' : ''} ${hidden.has(t.href) ? 'is-hidden' : ''}" href="${t.href}" data-nav style="--i:${i}">
+      <button type="button" class="tile-hide" data-hide="${t.href}" aria-label="${hidden.has(t.href) ? 'Mostrar' : 'Ocultar'} ${esc(t.name)}">${hidden.has(t.href) ? 'Mostrar' : 'Ocultar'}</button>
       <span class="tile-ic">${icon(t.icon)}</span>
       <b>${esc(t.name)}</b>
       <small>${esc(t.sub)}</small>
     </a>`).join('');
 }
 
+// Al abrir la app (no al regresar de otra sección), empieza en Hoy una vez por mañana, tarde y noche.
+function startInHoy() {
+  if (settings.data.startInHoy === false) return false;
+  let started = true;
+  try { started = sessionStorage.getItem('cielo.started') === '1'; sessionStorage.setItem('cielo.started', '1'); } catch (e) { return false; }
+  if (started) return false;
+  const h = new Date().getHours();
+  const part = h < 12 ? 'manana' : h < 18 ? 'tarde' : 'noche';
+  if (settings.data.hoy?.visit === `${todayISO()}-${part}`) return false;
+  location.replace('hoy/');
+  return true;
+}
+
 function init() {
+  if (startInHoy()) return;
   $('#title').textContent = `${greeting()} ✦`;
   const s = stats();
   renderHero(s);

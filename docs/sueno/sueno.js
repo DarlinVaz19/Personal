@@ -57,113 +57,6 @@ function estimateQuality(n, date = todayISO()) {
 
 /* ---------------- Importar del Apple Watch ---------------- */
 
-function parseWhen(s) {
-  s = s.trim();
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/);
-  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})[ ,]+(\d{1,2}):(\d{2})/);
-  if (m) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, +m[2] - 1, +m[1], +m[4], +m[5]); }
-  // Formato en español de iOS: "22 nov 2026, 11:40 p.m." o "22 de noviembre de 2026, 23:40"
-  const MES = { ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5, jul: 6, ago: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11 };
-  m = s.toLocaleLowerCase('es-MX').match(/(\d{1,2})(?: de)? ([a-zé]{3})[a-zé]*\.?(?: de)? (\d{4}),?(?: a las)? (\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?/);
-  if (m && MES[m[2]] !== undefined) {
-    let h = +m[4];
-    if (m[6] === 'p' && h < 12) h += 12;
-    if (m[6] === 'a' && h === 12) h = 0;
-    return new Date(+m[3], MES[m[2]], +m[1], h, +m[5]);
-  }
-  const d = new Date(s);
-  return isNaN(d) ? null : d;
-}
-
-function stageOf(v) {
-  v = (v || '').toLocaleLowerCase('es-MX');
-  if (/profund|deep/.test(v)) return 'deep';
-  if (/\brem\b/.test(v)) return 'rem';
-  if (/n[uú]cleo|core|ligero|light/.test(v)) return 'core';
-  if (/despiert|awake/.test(v)) return 'awake';
-  if (/cama|inbed|in bed/.test(v)) return 'inbed';
-  if (/dorm|asleep|sue[nñ]o|sleep/.test(v)) return 'asleep';
-  return null;
-}
-
-// Suma minutos de intervalos sin contar doble lo que se encima.
-function unionMinutes(iv) {
-  const s = iv.slice().sort((a, b) => a[0] - b[0]);
-  let total = 0, cs = null, ce = null;
-  for (const [a, b] of s) {
-    if (cs === null || a > ce) { if (cs !== null) total += ce - cs; cs = a; ce = b; }
-    else ce = Math.max(ce, b);
-  }
-  if (cs !== null) total += ce - cs;
-  return total / 60000;
-}
-
-function parseWatch(text) {
-  const samples = [];
-  for (const line of text.split(/\r?\n/)) {
-    const parts = line.split(/[;|\t]/);
-    if (parts.length < 3) continue;
-    const a = parseWhen(parts[0]), b = parseWhen(parts[1]), st = stageOf(parts.slice(2).join(' '));
-    if (!a || !b || !st || b <= a) continue;
-    samples.push({ a: a.getTime(), b: b.getTime(), st });
-  }
-  samples.sort((x, y) => x.a - y.a);
-
-  // Bloques de sueño: muestras separadas por menos de 2 h pertenecen al mismo bloque.
-  const GAP = 2 * 3600000;
-  const blocks = [];
-  for (const s of samples) {
-    const cur = blocks[blocks.length - 1];
-    if (cur && s.a - cur.end <= GAP) { cur.list.push(s); cur.end = Math.max(cur.end, s.b); }
-    else blocks.push({ list: [s], end: s.b });
-  }
-
-  const ASLEEP = ['asleep', 'core', 'deep', 'rem'];
-  const sessions = [];
-  for (const blk of blocks) {
-    const sleep = blk.list.filter((s) => ASLEEP.includes(s.st));
-    if (!sleep.length) continue;
-    const iv = (id) => blk.list.filter((s) => s.st === id).map((s) => [s.a, s.b]);
-    const staged = sleep.some((s) => s.st !== 'asleep');
-    const stages = {};
-    for (const id of ['deep', 'core', 'rem', 'awake']) {
-      const v = iv(id);
-      if (v.length) stages[id] = Math.round(unionMinutes(v));
-    }
-    // Si hay partes sin fase ("Dormido"), cuentan como núcleo para que la barra cuadre.
-    if (staged) {
-      const plain = iv('asleep');
-      if (plain.length) stages.core = (stages.core || 0) + Math.round(unionMinutes(plain));
-    }
-    const start = new Date(Math.min(...sleep.map((s) => s.a)));
-    const end = new Date(Math.max(...sleep.map((s) => s.b)));
-    sessions.push({
-      key: isoOf(end),
-      bed: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
-      wake: `${pad(end.getHours())}:${pad(end.getMinutes())}`,
-      minutes: Math.round(unionMinutes(sleep.map((s) => [s.a, s.b]))),
-      stages: staged ? stages : (stages.awake ? { awake: stages.awake } : null),
-    });
-  }
-
-  // Por día: el bloque más largo es la noche; los demás son siestas.
-  const nights = {};
-  for (const s of sessions) {
-    const n = nights[s.key];
-    if (!n) { nights[s.key] = { ...s, naps: [], source: 'watch' }; continue; }
-    if (s.minutes > n.minutes) {
-      nights[s.key] = { ...s, naps: [...n.naps, { bed: n.bed, wake: n.wake, minutes: n.minutes }], source: 'watch' };
-    } else n.naps.push({ bed: s.bed, wake: s.wake, minutes: s.minutes });
-  }
-  for (const n of Object.values(nights)) {
-    delete n.key;
-    n.napMinutes = n.naps.reduce((a, x) => a + x.minutes, 0);
-    if (!n.naps.length) { delete n.naps; delete n.napMinutes; }
-  }
-  return { nights, samples: samples.length };
-}
-
 function importText(text) {
   const { nights, samples } = parseWatch(text);
   const keys = Object.keys(nights);
@@ -171,14 +64,7 @@ function importText(text) {
     alert(samples ? 'Encontré datos, pero ninguno de sueño.' : 'No encontré datos de sueño en lo que pegaste. Revisa que el atajo copie líneas como: 2026-11-22 23:40;2026-11-23 07:05;Núcleo');
     return false;
   }
-  for (const k of keys) {
-    const prev = store.data.nights[k];
-    const n = nights[k];
-    n.quality = prev?.qualitySet ? prev.quality : estimateQuality(n, k);
-    n.qualitySet = !!prev?.qualitySet;
-    n.note = prev?.note || '';
-    store.data.nights[k] = n;
-  }
+  mergeNights(store.data, nights, estimateQuality);
   store.save();
   closeSheet();
   render(true);
@@ -527,6 +413,10 @@ function bind() {
   let changed = false;
   for (const k of Object.keys(store.data.nights)) {
     if (k > today && store.data.nights[k].source === 'watch') { delete store.data.nights[k]; changed = true; }
+  }
+  // Noches importadas desde Hoy: se califican con el puntaje completo de Sueño.
+  for (const [k, n] of Object.entries(store.data.nights)) {
+    if (n.qualityRough && !n.qualitySet) { n.quality = estimateQuality(n, k); delete n.qualityRough; changed = true; }
   }
   if (changed) store.save();
 })();

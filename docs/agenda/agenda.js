@@ -19,73 +19,18 @@ function mapsUrl(place) { return `https://maps.apple.com/?q=${encodeURIComponent
 
 /* ---------------- Importar del calendario ---------------- */
 
-function parseWhen(s) {
-  s = (s || '').trim();
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/);
-  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
-  const MES = { ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5, jul: 6, ago: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11 };
-  m = s.toLocaleLowerCase('es-MX').match(/(\d{1,2})(?: de)? ([a-zé]{3})[a-zé]*\.?(?: de)? (\d{4}),?(?: a las)? (\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?/);
-  if (m && MES[m[2]] !== undefined) {
-    let h = +m[4];
-    if (m[6] === 'p' && h < 12) h += 12;
-    if (m[6] === 'a' && h === 12) h = 0;
-    return new Date(+m[3], MES[m[2]], +m[1], h, +m[5]);
-  }
-  const d = new Date(s);
-  return isNaN(d) ? null : d;
-}
-
-function parseCalendar(text) {
-  const out = [];
-  for (const line of text.split(/\r?\n/)) {
-    const parts = line.split('|').map((x) => x.trim());
-    if (parts.length < 3) continue;
-    const a = parseWhen(parts[0]), b = parseWhen(parts[1]);
-    if (!a || !b) continue;
-    const title = parts[2] || 'Evento';
-    const location = (parts[3] || '').replace(/\s+/g, ' ').trim();
-    const allDayFlag = /^(s[ií]|yes|true|1|verdadero)$/i.test(parts[4] || '');
-    const allDay = allDayFlag || (a.getHours() === 0 && a.getMinutes() === 0 && (b - a) % 86400000 === 0 && b - a >= 86400000);
-    // Un evento de varios días aparece en cada día.
-    const lastDay = allDay ? new Date(b.getTime() - 1) : b;
-    for (let d = new Date(a.getFullYear(), a.getMonth(), a.getDate()); d <= lastDay; d.setDate(d.getDate() + 1)) {
-      const iso = isoOf(d);
-      const sameStart = iso === isoOf(a), sameEnd = iso === isoOf(b);
-      out.push({
-        id: uid(), date: iso, title, location, source: 'cal',
-        allDay: allDay || (!sameStart && !sameEnd),
-        start: allDay ? null : (sameStart ? hhmm(a.getHours() * 60 + a.getMinutes()) : '00:00'),
-        end: allDay ? null : (sameEnd ? hhmm(b.getHours() * 60 + b.getMinutes()) : '23:59'),
-        // En eventos de varios días: dónde va este día del evento.
-        span: sameStart && sameEnd ? null : sameStart ? 'inicia' : sameEnd ? 'termina' : 'continúa',
-      });
-      if (out.length > 600) break;
-    }
-  }
-  return out;
-}
-
 function importText(text) {
   const evs = parseCalendar(text);
   if (!evs.length) {
     alert('No encontré eventos en lo que pegaste. Revisa que el atajo copie líneas como:\n2026-12-03T10:30:00-06:00 | 2026-12-03T11:30:00-06:00 | Dentista | Av. Reforma 123 | No');
     return false;
   }
-  // Reemplaza los eventos de calendario de los días importados (y de hoy en adelante dentro del rango).
-  const days = new Set(evs.map((e) => e.date));
-  const minD = [...days].sort()[0], maxD = [...days].sort().pop();
-  const from = minD < todayISO() ? minD : todayISO();
-  store.data.events = store.data.events.filter((e) => !(e.source === 'cal' && e.date >= from && e.date <= maxD));
-  store.data.events.push(...evs);
-  // Limpia eventos de calendario de hace más de 30 días.
-  const old = addDays(todayISO(), -30);
-  store.data.events = store.data.events.filter((e) => e.date >= old);
-  store.data.importedAt = Date.now();
+  const days = mergeCalendar(store.data, evs);
   store.save();
   closeSheet();
   render(true);
   const today = evs.filter((e) => e.date === todayISO()).length;
-  celebrate('mod_agenda', `¡${evs.length} evento${evs.length === 1 ? '' : 's'} importado${evs.length === 1 ? '' : 's'}!`, today ? `Hoy tienes ${today}` : `${days.size} día${days.size === 1 ? '' : 's'} con eventos`, true);
+  celebrate('mod_agenda', `¡${evs.length} evento${evs.length === 1 ? '' : 's'} importado${evs.length === 1 ? '' : 's'}!`, today ? `Hoy tienes ${today}` : `${days.length} día${days.length === 1 ? '' : 's'} con eventos`, true);
   return true;
 }
 

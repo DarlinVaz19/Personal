@@ -393,9 +393,14 @@ function bind() {
 
 // Si se abre con ?area=…, entra directo al área.
 (function start() {
-  const area = new URLSearchParams(location.search).get('area');
+  const params = new URLSearchParams(location.search);
+  const area = params.get('area');
   if (area && AREAS.some((a) => a.id === area)) { ui.area = area; store.data.space = areaOf(area).space; }
+  // Desde Hoy: abre directo la ficha (por ejemplo, para marcar un pago como hecho).
+  const item = store.data.items.find((x) => x.id === params.get('item'));
+  if (item) { ui.area = item.area; store.data.space = areaOf(item.area).space; }
   bind();
   render();
   initPage();
+  if (item) setTimeout(() => itemSheet(item.id), 350);
 })();

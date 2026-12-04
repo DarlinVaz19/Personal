@@ -94,3 +94,11 @@ body.editing .edit-start, body.editing .month-link { display: none; }
 .tile b { line-height: 1.15; }
 .tile small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tile.wide { padding-top: 16px; min-height: 0; }
+
+/* Ocultar secciones que no usas (en modo "Ordenar iconos") */
+.tile { position: relative; }
+.tile-hide { display: none; position: absolute; top: 8px; right: 8px; z-index: 2; border: 1px solid var(--border); background: var(--surface-solid); color: var(--muted); border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; }
+body.editing .tile-hide { display: block; }
+.tile.is-hidden { display: none; }
+body.editing .tile.is-hidden { display: flex; opacity: .45; }
+body.editing .tile.is-hidden .tile-hide { color: var(--accent); border-color: var(--accent); opacity: 1; }
