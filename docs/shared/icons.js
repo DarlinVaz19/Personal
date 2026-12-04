@@ -303,6 +303,29 @@ const ICONS = {
     <path class="f o" d="M5 27h17.5a4.3 4.3 0 0 0 .3-8.6 6.3 6.3 0 0 0-12-.6A4.7 4.7 0 0 0 5 27z"/>
     <path class="l" d="M10.5 22.6l1.6 1.6 3-3.2"/>
     ${sp(27.5, 25, 2)}`,
+  mod_bebidas: () => `
+    <path class="l" d="M18.5 2.5l-2 6.5"/>
+    <path class="a o" d="M7.5 9h17l-.6 3h-15.8z"/>
+    <path class="h o" d="M9 12h14l-1.8 14.2a2 2 0 0 1-2 1.8h-6.4a2 2 0 0 1-2-1.8z"/>
+    <path class="lw" d="M11.5 16.5h9"/>
+    <circle class="c o" cx="14" cy="21" r="1.3"/><circle class="c o" cx="18.3" cy="23.2" r="1"/>
+    ${sp(27.5, 6, 2.2)}`,
+  cafe: () => `
+    <path class="f o" d="M5.5 12.5h17v6.5a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z"/>
+    <path class="l" d="M22.5 14.5h1.5a3 3 0 0 1 0 6h-2"/>
+    <ellipse class="a o" cx="14" cy="28" rx="10" ry="1.8"/>
+    <path class="l" d="M10.5 9.5c-1.4-1.4 1.4-2.4 0-4.4M15 9.5c-1.4-1.4 1.4-2.4 0-4.4"/>
+    <path class="h o" d="${heart(14, 18.6, 2.3)}"/>`,
+  lata: () => `
+    <path class="a o" d="M10 5.5h12l1 2.5v17.5l-1 2.5H10l-1-2.5V8z"/>
+    <path class="f o" d="M9 10h14v12H9z"/>
+    <path class="l" d="M13.5 3.5h5"/>
+    <path class="s o" d="M16 12.5l1 2.4 2.5.2-1.9 1.6.6 2.5-2.2-1.4-2.2 1.4.6-2.5-1.9-1.6 2.5-.2z"/>`,
+  vaso: () => `
+    <path class="w o" d="M8 8.5h16l-2 17.3a2 2 0 0 1-2 1.7h-8a2 2 0 0 1-2-1.7z"/>
+    <path class="lw" d="M8.6 13.5h14.8"/>
+    <circle class="s o" cx="22.5" cy="8" r="4"/>
+    <path class="l" d="M22.5 5v6M19.5 8h6M17 3.5l-2.5 9"/>`,
   mod_brain: () => `
     <path class="f o" d="M16 5.5c-2-2.2-6.4-1.6-7 1.8-3.2.2-5 3.2-3.8 6-2.4 1.6-2.2 5.4.6 6.6-.4 3 2.4 5.4 5.4 4.4 1 2.6 3.6 3 4.8 1.2z"/>
     <path class="a o" d="M16 5.5c2-2.2 6.4-1.6 7 1.8 3.2.2 5 3.2 3.8 6 2.4 1.6 2.2 5.4-.6 6.6.4 3-2.4 5.4-5.4 4.4-1 2.6-3.6 3-4.8 1.2z"/>

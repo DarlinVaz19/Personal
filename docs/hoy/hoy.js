@@ -229,15 +229,58 @@ function renderMood() {
     <a class="link small more" href="../diario/" data-nav>Escribir más en Mi día ›</a>`;
 }
 
+function drinkFavs() {
+  const d = drinksData();
+  const count = {};
+  for (const x of d.log) count[x.drinkId] = (count[x.drinkId] || 0) + 1;
+  const used = Object.keys(count).sort((a, b) => count[b] - count[a]).map((id) => drinkById(id, d)).filter(Boolean);
+  const base = ['americano', 'refresher', 'redbull', 'limonada'].map((id) => drinkById(id, d));
+  return [...new Map([...used, ...base].map((x) => [x.id, x])).values()].slice(0, 4);
+}
+
+function renderDrinks() {
+  const t = dayTotals(todayISO());
+  const w = coffeeWindow();
+  const now = nowMin();
+  const wakeM = toMin(w.wake);
+  const nowAdj = now < wakeM - 120 ? now + 1440 : now;
+  const atBed = caffeineAt(nextBedtime(w.bed));
+  const line = nowAdj > w.untilMin
+    ? `Ya pasó tu hora del café (${clock12(w.until)}).${atBed ? ` A dormir llegarás con ≈ ${atBed} mg.` : ''}`
+    : `Café entre <b>${clock12(w.from)}</b> y <b>${clock12(w.until)}</b>`;
+  return `<h2>Bebidas</h2>
+    <section class="card drinks-mini">
+      <p class="dm-line">${icon('cafe', 'mini')}<span>${line}</span></p>
+      <p class="dm-today">Hoy: <b>${Math.round(t.sugar)} g</b> de azúcar${t.sugar > SUGAR_IDEAL ? ` <span class="${t.sugar > SUGAR_MAX ? 'bad' : 'meh'}">(${t.sugar > SUGAR_MAX ? 'pasaste el límite' : 'más de lo ideal'})</span>` : ''} · <b>${Math.round(t.caf)} mg</b> de cafeína</p>
+      <div class="dm-chips">${drinkFavs().map((x) => `<button type="button" class="dm-chip" data-qdrink="${esc(x.id)}">${icon(x.icon)}<span>${esc(x.name.replace(/ \(.*\)$/, ''))}</span></button>`).join('')}</div>
+      <a class="link small more" href="../bebidas/" data-nav>Ver más en Bebidas ›</a>
+    </section>`;
+}
+
+function quickDrink(id, btn) {
+  const base = drinkById(id);
+  if (!base) return;
+  addDrinkLog({ drinkId: base.id, name: base.name, size: base.sb ? 'Grande' : null, sugar: base.sugar, caf: base.caf, price: base.price ?? null });
+  replay(btn, 'just');
+  burstFrom(btn, { count: 8, spread: 50, size: [6, 10] });
+  const t = dayTotals(todayISO());
+  toast(`${base.name}${base.sb ? ' Grande' : ''} ✓ · hoy ${Math.round(t.sugar)} g azúcar · ${Math.round(t.caf)} mg`);
+  const old = $('.drinks-mini');
+  const tmp = document.createElement('div');
+  tmp.innerHTML = renderDrinks();
+  old.previousElementSibling?.remove();
+  old.replaceWith(...tmp.children);
+}
+
 function renderQuick() {
   return `<h2>Anotar rápido</h2>
     <section class="card quick">
       <div class="quick-row">
-        <input id="quick" placeholder="Ej. 320 sushi nu · comprar croquetas · dentista 5pm" autocomplete="off" enterkeyhint="done">
+        <input id="quick" placeholder="Ej. 320 sushi nu · refresher venti · dentista 5pm" autocomplete="off" enterkeyhint="done">
         <button type="button" class="btn primary" id="quickSave">Guardar</button>
       </div>
       <div class="chips quick-types" id="quickTypes"></div>
-      <p class="muted small" id="quickPreview">Escribe un gasto (con monto), algo que comprar, una idea o un pendiente.</p>
+      <p class="muted small" id="quickPreview">Escribe un gasto (con monto), una bebida, algo que comprar, una idea o un pendiente.</p>
     </section>`;
 }
 
@@ -284,8 +327,8 @@ function render() {
   const part = partOfDay();
   $('#subtitle').textContent = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   const blocks = part === 'noche'
-    ? [renderHero(), renderHabits(), renderMood(), renderWeek(), renderDay(), renderDue(), renderQuick()]
-    : [renderHero(), renderSync(), renderMood(), renderWeek(), renderDay(), renderDue(), renderHabits(), renderQuick()];
+    ? [renderHero(), renderHabits(), renderMood(), renderWeek(), renderDay(), renderDue(), renderDrinks(), renderQuick()]
+    : [renderHero(), renderSync(), renderMood(), renderWeek(), renderDay(), renderDue(), renderHabits(), renderDrinks(), renderQuick()];
   blocks.push(renderReminders());
   blocks.push(`<button type="button" class="btn primary finish" id="finish">${part === 'noche' ? 'Cerrar mi día ✦' : 'Listo, a mi día ✦'}</button>
     <a class="link small all-sections" href="../" data-nav>Ver todas las secciones</a>`);
@@ -424,7 +467,34 @@ const SHOP_GUESS = [
   [/shampoo|crema|maquillaje|labial|perfume|rimel|esmalte|serum|protector solar/, 'belleza'],
   [/foco|escoba|detergente|cloro|papel de ba|servilleta|trapo|bolsa de basura|suavizante|vela/, 'casa'],
 ];
-const TYPES = { gasto: 'Gasto', pendiente: 'Pendiente', compra: 'Compra', idea: 'Idea' };
+const TYPES = { gasto: 'Gasto', bebida: 'Bebida', pendiente: 'Pendiente', compra: 'Compra', idea: 'Idea' };
+
+// Palabras que suenan a bebida → bebida del catálogo (las tuyas primero).
+const DRINK_WORDS = [
+  [/refresher.*limonada|limonada.*refresher/, 'refresher-lim'], [/refresher/, 'refresher'], [/pink ?drink/, 'pink'],
+  [/frap+e|frappuccino/, 'frappe'], [/chai/, 'chai'], [/matcha/, 'matcha'], [/latte/, 'latte'], [/americano/, 'americano'],
+  [/red ?bull.*(sin azucar|zero|sugar ?free)/, 'redbull-0'], [/red ?bull/, 'redbull'], [/monster/, 'monster'],
+  [/coca.*(zero|sin azucar|light)/, 'coca-0'], [/coca.*600/, 'coca-600'], [/coca|refresco/, 'coca-lata'],
+  [/jugo de caja|jumex|del valle/, 'jugo-caja'], [/jugo/, 'jugo-naranja'], [/limonada/, 'limonada'],
+  [/agua fresca|horchata|jamaica|tamarindo/, 'agua-fresca'], [/espresso/, 'espresso'], [/\bte (verde|negro|helado)|\btecito\b/, 'te'], [/\bcafe(cito)?\b/, 'cafe-casa'],
+];
+function findDrink(t) {
+  const d = drinksData();
+  const mine = (d.custom || []).find((x) => t.includes(norm(x.name)));
+  if (mine) return mine;
+  // Solo si la bebida va al inicio o trae precio ("café con Sofi 5pm" es un pendiente).
+  const hit = DRINK_WORDS.find(([re]) => { const m = t.match(re); return m && (m.index <= 4 || /\d/.test(t)); });
+  if (!hit || /\b\d{1,2}(:\d{2})?\s*(am|pm|hrs?)\b/.test(t)) return null;
+  return drinkById(hit[1], d);
+}
+function drinkFrom(base, text, fin) {
+  const t = norm(text);
+  const size = base.sb ? (/\bventi\b/.test(t) ? 'Venti' : /\balto\b|\btall\b/.test(t) ? 'Alto' : 'Grande') : null;
+  const k = base.sb ? SB.find((x) => x[0] === size)[1] : 1;
+  const price = parseAmount((text.match(/\$?\s*(\d+(?:[.,]\d{1,2})?)(?!\s*(ml|am|pm|h))/i) || [])[1] || '');
+  const { card } = findCard(text, fin?.cards || []);
+  return { type: 'bebida', drinkId: base.id, name: base.name, icon: base.icon, size, sugar: Math.round(base.sugar * k), caf: Math.round(base.caf * k), price: Number.isFinite(price) && price >= 10 ? price : null, cardId: (card || fin?.cards?.find((c) => c.id === fin?.lastCardId) || fin?.cards?.[0])?.id || null };
+}
 const quickState = { forced: null };
 
 const norm = (s) => s.toLocaleLowerCase('es-MX').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -474,6 +544,9 @@ function parseQuick(raw) {
     const name = cap(m[2].trim());
     return { type: 'compra', name, cat: (SHOP_GUESS.find(([re]) => re.test(norm(name))) || [])[1] || 'super' };
   }
+  // Bebida ("refresher venti", "red bull", "frappe 89 nu")
+  const drink = findDrink(t);
+  if (drink) return drinkFrom(drink, text, fin);
   // Gasto: un monto al inicio o al final ("320 sushi nu", "sushi 320", "$320")
   m = text.match(/^\$?\s*(\d+(?:[.,]\d{1,2})?)\s+(.+)$/) || text.match(/^(.+?)\s+\$?\s*(\d+(?:[.,]\d{1,2})?)$/);
   const looksTime = /\b\d{1,2}(:\d{2})?\s*(am|pm|hrs?|h)\b/i.test(text);
@@ -512,6 +585,7 @@ function asType(p, type, raw) {
   if (type === 'compra') return { type, name: cap(text.replace(/^(comprar|compra)[:\s]+/i, '')), cat: 'super' };
   if (type === 'pendiente') return { type, title: cap(text), date: todayISO(), start: parseTime(text)?.time || null };
   const fin = read('finanzas.v1');
+  if (type === 'bebida') return drinkFrom(findDrink(norm(text)) || { id: 'otra', name: cap(text.replace(/\$?\s*\d+(?:[.,]\d{1,2})?/, '').trim()) || 'Bebida', icon: 'mod_bebidas', sugar: 0, caf: 0 }, text, fin);
   const amount = parseAmount((text.match(/\d+(?:[.,]\d{1,2})?/) || [''])[0]);
   return { type, amount, note: cap(text.replace(/\$?\s*\d+(?:[.,]\d{1,2})?/, '').trim()), cardId: fin?.lastCardId || fin?.cards?.[0]?.id || null, cat: 'otros' };
 }
@@ -524,13 +598,17 @@ function currentQuick() {
 }
 
 function describe(p) {
-  if (!p) return 'Escribe un gasto (con monto), algo que comprar, una idea o un pendiente.';
+  if (!p) return 'Escribe un gasto (con monto), una bebida, algo que comprar, una idea o un pendiente.';
   if (p.type === 'gasto') {
     if (!Number.isFinite(p.amount) || p.amount <= 0) return 'Para un gasto escribe el monto, ej. "320 sushi".';
     const card = read('finanzas.v1')?.cards?.find((c) => c.id === p.cardId);
     return `Gasto de <b>${fmt(p.amount)}</b>${card ? ` con <b>${esc(card.name)}</b>` : ''} · ${CAT_NAMES[p.cat] || 'Otros'}${p.note ? ` · “${esc(p.note)}”` : ''}`;
   }
   if (p.type === 'compra') return `A tu lista de compras: <b>${esc(p.name)}</b>`;
+  if (p.type === 'bebida') {
+    const card = read('finanzas.v1')?.cards?.find((c) => c.id === p.cardId);
+    return `Bebida: <b>${esc(p.name)}${p.size ? ` ${p.size}` : ''}</b> · ${p.sugar} g azúcar · ${p.caf} mg cafeína${p.price ? ` · gasto de <b>${fmt(p.price)}</b>${card ? ` con ${esc(card.name)}` : ''}` : ''}`;
+  }
   if (p.type === 'idea') return `Post-it nuevo en tu vision board: <b>${esc(p.text)}</b>`;
   return `Pendiente ${p.date === todayISO() ? 'de hoy' : 'de mañana'}${p.start ? ` a las <b>${clock12(p.start)}</b>` : ''}: <b>${esc(p.title)}</b>`;
 }
@@ -555,6 +633,18 @@ function saveQuick() {
     if (p.cardId) fin.lastCardId = p.cardId;
     write('finanzas.v1', fin);
     celebrate('gasto', 'Gasto anotado', `${fmt(p.amount)}${p.note ? ` · ${p.note}` : ''}`);
+  } else if (p.type === 'bebida') {
+    addDrinkLog({ drinkId: p.drinkId, name: p.name, size: p.size, sugar: p.sugar, caf: p.caf, price: p.price });
+    if (p.price) {
+      const fin = read('finanzas.v1');
+      if (fin) {
+        fin.movements.push({ id: uid(), createdAt: now, type: 'gasto', amount: p.price, cardId: p.cardId, person: null, owed: null, category: 'comida', note: `${p.name}${p.size ? ` ${p.size}` : ''}`, date: todayISO() });
+        if (p.cardId) fin.lastCardId = p.cardId;
+        write('finanzas.v1', fin);
+      }
+    }
+    const t = dayTotals(todayISO());
+    celebrate(p.icon || 'mod_bebidas', `${p.name} anotada`, `Hoy: ${Math.round(t.sugar)} g azúcar · ${Math.round(t.caf)} mg cafeína${p.price ? ` · ${fmt(p.price)} en Finanzas` : ''}`);
   } else if (p.type === 'compra') {
     const c = read('compras.v1') || { items: [], lastCat: 'super' };
     c.items.push({ id: uid(), name: p.name, qty: 1, cat: p.cat, price: null, forWho: '', store: '', note: '', done: false, createdAt: now });
@@ -681,6 +771,7 @@ function bind() {
       refreshHero();
       return;
     }
+    const qd = e.target.closest('[data-qdrink]'); if (qd) { quickDrink(qd.dataset.qdrink, qd); return; }
     const qt = e.target.closest('[data-qtype]'); if (qt) { quickState.forced = qt.dataset.qtype; paintQuick(); return; }
     if (e.target.closest('#quickSave')) { saveQuick(); return; }
     if (e.target.closest('#finish')) {

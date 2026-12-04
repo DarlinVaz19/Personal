@@ -36,6 +36,7 @@ function renderBackup() {
   const h = p.data['habitos.v1']; if (h?.habits?.length) counts.push(`${h.habits.length} hábitos`);
   const d = p.data['diario.v1']; if (d?.entries && Object.keys(d.entries).length) counts.push(`${Object.keys(d.entries).length} días en Mi día`);
   const fe = p.data['fechas.v1']; if (fe?.events?.length) counts.push(`${fe.events.length} fechas en Countdown`);
+  const be = p.data['bebidas.v1']; if (be?.log?.length) counts.push(`${be.log.length} bebidas registradas`);
   const br = p.data['brain.v1']; if (br?.items?.length) counts.push(`${br.items.length} fichas en tu second brain`);
   const ag = p.data['agenda.v1']; if (ag?.items?.length) counts.push(`${ag.items.length} pendientes en tu agenda`);
   const sh = p.data['compras.v1']; if (sh?.items?.length) counts.push(`${sh.items.length} cosas en la lista de compras`);
