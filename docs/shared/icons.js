@@ -262,6 +262,41 @@ const ICONS = {
     <path class="h o" d="M16 29s-8.5-8.4-8.5-15a8.5 8.5 0 0 1 17 0c0 6.6-8.5 15-8.5 15z"/>
     <circle class="c o" cx="16" cy="13.8" r="3.4"/>`,
 
+  mod_arreglo: () => `
+    <path class="a o" d="M14.2 20.5h3.6l1.2 9h-6z"/>
+    <ellipse class="f o" cx="16" cy="11.5" rx="9" ry="9.5"/>
+    <ellipse class="c" cx="16" cy="11.5" rx="6.4" ry="6.9"/>
+    <path class="lw" d="M12.4 8.6q1.6-2 3.8-2.2"/>
+    ${sp(27, 6, 2.6)}<circle class="h" cx="5.5" cy="20" r="1.2"/>`,
+  ducha: () => `
+    <path class="l" d="M7 29V9a4 4 0 0 1 4-4h2.5a4 4 0 0 1 4 4"/>
+    <path class="f o" d="M11.5 11.5a6 6 0 0 1 12 0z"/>
+    <path class="w" d="M13 15.5q-.9 1.4-.9 2a.9.9 0 0 0 1.8 0q0-.6-.9-2zM17.5 15.5q-.9 1.4-.9 2a.9.9 0 0 0 1.8 0q0-.6-.9-2zM22 15.5q-.9 1.4-.9 2a.9.9 0 0 0 1.8 0q0-.6-.9-2zM15.2 21q-.9 1.4-.9 2a.9.9 0 0 0 1.8 0q0-.6-.9-2zM19.8 21q-.9 1.4-.9 2a.9.9 0 0 0 1.8 0q0-.6-.9-2z"/>`,
+  secadora: () => `
+    <path class="f o" d="M4 12a7 7 0 0 1 7-7h9a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-9a7 7 0 0 1-7-7z"/>
+    <circle class="a o" cx="11" cy="12" r="3.2"/>
+    <path class="h o" d="M14 19h5l-1.4 9.5h-2.4z"/>
+    <path class="l" d="M26.5 9.5h3M26.5 12h3.5M26.5 14.5h3"/>`,
+  labial: () => `
+    <path class="h o" d="M12.5 13V7.5c0-1.6 1.2-3 3.5-4l3.5 2.5V13z"/>
+    <rect class="a o" x="11" y="13" width="10" height="5" rx="1.2"/>
+    <rect class="f o" x="10" y="18" width="12" height="10.5" rx="2"/>
+    ${sp(26, 8, 2.6)}`,
+  plancha: () => `
+    <path class="f o" d="M4 24c0-6 4-10.5 10.5-10.5H26v10.5z"/>
+    <path class="a o" d="M12 13.5V10a2.5 2.5 0 0 1 2.5-2.5H24a2 2 0 0 1 2 2v4"/>
+    <path class="l" d="M3 27.5h24"/>
+    <circle class="s" cx="10" cy="20" r="1.1"/><circle class="s" cx="14" cy="20" r="1.1"/><circle class="s" cx="18" cy="20" r="1.1"/>`,
+  carro: () => `
+    <path class="f o" d="M4 22v-4.5l3-6.5a3 3 0 0 1 2.7-1.8h12.6a3 3 0 0 1 2.7 1.8l3 6.5V22a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+    <path class="c o" d="M8.5 16.5l2-4.5h11l2 4.5z"/>
+    <circle class="a o" cx="9.5" cy="24.5" r="2.8"/><circle class="a o" cx="22.5" cy="24.5" r="2.8"/>
+    <circle class="s" cx="6.5" cy="19.5" r="1"/><circle class="s" cx="25.5" cy="19.5" r="1"/>`,
+  bolsa: () => `
+    <path class="l" d="M11 12V9a5 5 0 0 1 10 0v3"/>
+    <path class="h o" d="M5.5 12h21l-1.6 14.4a2.5 2.5 0 0 1-2.5 2.2H9.6a2.5 2.5 0 0 1-2.5-2.2z"/>
+    <circle class="s o" cx="16" cy="19" r="2.2"/>`,
+
   /* ---- Estados de ánimo (cielo) ---- */
   mood_radiante: () => `
     <path class="l" d="M16 2.5v3.6M16 25.9v3.6M2.5 16h3.6M25.9 16h3.6M6.5 6.5l2.6 2.6M22.9 22.9l2.6 2.6M6.5 25.5l2.6-2.6M22.9 9.1l2.6-2.6"/>

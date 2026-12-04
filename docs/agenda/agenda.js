@@ -155,6 +155,12 @@ function dayItems(date) {
   for (const it of store.data.items.filter((x) => x.date === date)) {
     items.push({ ...it, kind: 'mine', icon: it.done ? 'check' : 'tab_nuevo' });
   }
+  // Planes de "Arreglarme": a qué hora arreglarte y salir.
+  for (const pl of read('arreglo.v1')?.plans || []) {
+    if (pl.date !== date) continue;
+    items.push({ id: `ar-${pl.id}`, kind: 'link', href: '../arreglo/', start: pl.start, end: pl.leave, title: `Arréglate para ${pl.title}`, sub: 'Arreglarme', icon: 'mod_arreglo' });
+    items.push({ id: `sa-${pl.id}`, kind: 'link', href: '../arreglo/', start: pl.leave, end: null, title: `Sal de casa${pl.travel ? ` (${pl.travel} min de camino)` : ''}`, sub: 'Arreglarme', icon: 'carro' });
+  }
   // Countdown
   for (const ev of read('fechas.v1')?.events || []) {
     if (nextOccurrence(ev, date) !== date) continue;
@@ -402,6 +408,7 @@ function detailSheet(id) {
     ${e.location ? `<p class="detail-loc">${icon('pin', 'mini')} ${esc(e.location)}</p>
       <a class="btn primary" href="${mapsUrl(e.location)}" target="_blank" rel="noopener">Cómo llegar (Mapas)</a>
       <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.location)}" target="_blank" rel="noopener">Abrir en Google Maps</a>` : ''}
+    ${e.start && !e.allDay ? `<a class="btn" href="../arreglo/?ev=${encodeURIComponent(e.id)}" data-nav>${icon('mod_arreglo', 'mini')} ¿A qué hora me arreglo?</a>` : ''}
     <p class="muted small">Viene de tu calendario. Para cambiarlo, edítalo en Google Calendar y vuelve a importar.</p>`);
   return sheet;
 }
@@ -420,6 +427,7 @@ function itemSheet(id) {
     <button type="button" class="btn primary" id="saveI">${it ? 'Guardar cambios' : 'Agregar a mi agenda'}</button>
     ${it ? `<button type="button" class="btn" id="doneI">${it.done ? 'Marcar como pendiente' : '✓ Marcar como hecho'}</button>
       ${it.location ? `<a class="btn" href="${mapsUrl(it.location)}" target="_blank" rel="noopener">Cómo llegar (Mapas)</a>` : ''}
+      ${it.start ? `<a class="btn" href="../arreglo/?ev=${encodeURIComponent(it.id)}" data-nav>${icon('mod_arreglo', 'mini')} ¿A qué hora me arreglo?</a>` : ''}
       <button type="button" class="btn danger" id="delI">Eliminar</button>` : ''}`);
   if (!it) setTimeout(() => $('#iTitle', sheet)?.focus(), 300);
   sheet.addEventListener('click', (e) => {
@@ -473,6 +481,7 @@ function bind() {
       const id = ev.dataset.ev;
       if (id.startsWith('cd-')) { location.href = '../fechas/'; return; }
       if (id.startsWith('gt-')) { location.href = '../gatos/'; return; }
+    if (id.startsWith('ar-') || id.startsWith('sa-')) { location.href = '../arreglo/'; return; }
       detailSheet(id);
     }
   });
@@ -488,6 +497,7 @@ function bind() {
     const id = ev.dataset.ev;
     if (id.startsWith('cd-')) { location.href = '../fechas/'; return; }
     if (id.startsWith('gt-')) { location.href = '../gatos/'; return; }
+    if (id.startsWith('ar-') || id.startsWith('sa-')) { location.href = '../arreglo/'; return; }
     detailSheet(id);
   });
   // Actualiza la línea de "Ahora" cada minuto.

@@ -128,3 +128,5 @@
 .bj-day li.empty-day { color: var(--soft); font-family: "Bradley Hand", "Noteworthy", cursive; cursor: default; }
 .bj-add { border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--soft); padding: 4px 0 0 20px; }
 .bj-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(122, 102, 199, .3); font-size: 11.5px; color: var(--soft); }
+
+.sheet a.btn .ic.mini { width: 22px; height: 22px; vertical-align: -5px; }

@@ -1,6 +1,6 @@
 // Service worker de "Mi cielo": permite abrir todas las secciones sin internet.
 // Sube CACHE cuando cambies archivos para que el teléfono descargue la versión nueva.
-const CACHE = 'mi-cielo-v23';
+const CACHE = 'mi-cielo-v24';
 const ASSETS = [
   './', 'index.html', 'hub.js', 'hub.css', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
@@ -14,6 +14,7 @@ const ASSETS = [
   'compras/', 'compras/index.html', 'compras/compras.js', 'compras/compras.css',
   'fechas/', 'fechas/index.html', 'fechas/fechas.js', 'fechas/fechas.css',
   'agenda/', 'agenda/index.html', 'agenda/agenda.js', 'agenda/agenda.css',
+  'arreglo/', 'arreglo/index.html', 'arreglo/arreglo.js', 'arreglo/arreglo.css',
   'resumen/', 'resumen/index.html', 'resumen/resumen.js', 'resumen/resumen.css',
   'ajustes/', 'ajustes/index.html', 'ajustes/ajustes.js',
 ];

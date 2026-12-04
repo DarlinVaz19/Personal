@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arreglarme · Mi cielo</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#efe6f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi cielo">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="arreglo.css">
+<script src="../shared/theme-early.js"></script>
+</head>
+<body class="no-tabbar">
+<header class="topbar">
+  <a class="home-btn" href="../" data-nav aria-label="Volver al inicio"><span data-icon="casa"></span></a>
+  <div class="titles">
+    <h1>Arreglarme</h1>
+    <p class="subtitle" id="subtitle"></p>
+  </div>
+</header>
+
+<main>
+  <section class="hero ready-hero" id="hero" data-photo-card></section>
+
+  <h2>¿A dónde vas?</h2>
+  <div class="chips upcoming" id="upcoming"></div>
+  <div class="card form-card">
+    <div class="field"><label class="label" for="fTitle">Evento</label><input id="fTitle" placeholder="Ej. Cena con amigas" autocomplete="off"></div>
+    <div class="two">
+      <div class="field"><label class="label" for="fDate">Día</label><input id="fDate" type="date"></div>
+      <div class="field"><label class="label" for="fTime">Hora del evento</label><input id="fTime" type="time"></div>
+    </div>
+    <div class="field"><label class="label" for="fPlace">Dirección (opcional)</label><input id="fPlace" placeholder="Para abrir Mapas" autocomplete="off"></div>
+  </div>
+
+  <h2>Tipo de lugar</h2>
+  <div class="chips" id="places"></div>
+
+  <h2>Vestimenta</h2>
+  <div class="chips" id="dress"></div>
+
+  <h2>¿Qué más necesitas?</h2>
+  <div class="extras" id="extras"></div>
+
+  <h2>Trayecto</h2>
+  <div class="card form-card">
+    <div class="chips" id="modes"></div>
+    <div class="two" style="margin-top:12px">
+      <div class="field"><label class="label" for="fKm">Distancia (km)</label><input id="fKm" inputmode="decimal" placeholder="Ej. 8"></div>
+      <div class="field"><label class="label" for="fMin">o minutos de trayecto</label><input id="fMin" inputmode="numeric" placeholder="De Mapas"></div>
+    </div>
+    <p class="muted small" id="travelHint"></p>
+    <a class="btn small maps-btn" id="mapsBtn" target="_blank" rel="noopener" hidden>Ver ruta y tráfico en Mapas</a>
+  </div>
+
+  <h2>Llegar antes</h2>
+  <div class="chips" id="early"></div>
+
+  <h2>Tu itinerario</h2>
+  <div class="card plan" id="plan"></div>
+  <button type="button" class="btn primary" id="savePlan">Guardar en mi agenda</button>
+  <button type="button" class="btn" id="myTimes">Ajustar mis tiempos</button>
+</main>
+
+<script src="../shared/icons.js"></script>
+<script src="../shared/core.js"></script>
+<script src="arreglo.js"></script>
+</body>
+</html>

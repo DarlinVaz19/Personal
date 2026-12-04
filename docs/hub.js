@@ -45,6 +45,9 @@ function stats() {
   const timedToday = todays.filter((e) => e.start && !e.allDay).sort((a, b) => a.start.localeCompare(b.start));
   out.nextEvent = timedToday.find((e) => { const [h, m] = (e.end || e.start).split(':').map(Number); return h * 60 + m >= nowMin; }) || null;
   out.todayCount = todays.length;
+  // Próximo plan de "Arreglarme"
+  const plans = (read('arreglo.v1')?.plans || []).filter((p) => p.date === today && p.start).sort((a, b) => a.start.localeCompare(b.start));
+  out.nextPlan = plans.find((p) => { const [h, m] = p.leave.split(':').map(Number); return h * 60 + m >= nowMin; }) || null;
   out.shopping = (read('compras.v1')?.items || []).filter((i) => !i.done).length;
 
   const nights = read('sueno.v1')?.nights || {};
@@ -154,6 +157,12 @@ function softTitle(t) {
   let s = String(t || '').trim();
   if (s.length > 3 && s === s.toLocaleUpperCase('es-MX')) s = s.toLocaleLowerCase('es-MX').replace(/^./, (c) => c.toLocaleUpperCase('es-MX'));
   return s.length > 28 ? s.slice(0, 26).trimEnd() + '…' : s;
+}
+
+function clock12(hm) {
+  const [h, m] = hm.split(':').map(Number);
+  const d = new Date(); d.setHours(h, m, 0, 0);
+  return d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 }
 
 function greeting() {
@@ -308,6 +317,7 @@ function renderTiles(s) {
     { href: 'diario/', icon: 'mod_diario', name: 'Mi día', sub: s.mood ? `Hoy: ${MOODS[s.mood]}` : '¿Cómo está tu cielo hoy?' },
     { href: 'compras/', icon: 'mod_compras', name: 'Compras', sub: s.shopping ? `${s.shopping} por comprar` : 'Tu lista de compras' },
     { href: 'agenda/', icon: 'mod_agenda', name: 'Agenda', sub: s.nextEvent ? `${s.nextEvent.start} · ${softTitle(s.nextEvent.title)}` : s.todayCount ? `Hoy: ${s.todayCount} cosa${s.todayCount === 1 ? '' : 's'}` : 'Tu día organizado' },
+    { href: 'arreglo/', icon: 'mod_arreglo', name: 'Arreglarme', sub: s.nextPlan ? `Empieza ${clock12(s.nextPlan.start)} · sal ${clock12(s.nextPlan.leave)}` : '¿A qué hora me arreglo?' },
     { href: 'fechas/', icon: 'mod_fechas', name: 'Countdown', sub: s.nextDate ? `${s.nextDate.name} · ${s.nextDate.when}` : 'Cumpleaños y eventos' },
     { href: 'sueno/', icon: 'mod_sueno', name: 'Sueño', sub: s.sleep ? `Anoche: ${Math.floor(s.sleep.minutes / 60)} h ${Math.round(s.sleep.minutes % 60)} min` : '¿Cómo dormiste?' },
   ];
