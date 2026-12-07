@@ -17,7 +17,11 @@ const TIPS = [
   'Si te da bajón a media tarde, prueba caminar 10 minutos o tomar agua fría antes que un energético.',
 ];
 
-const ui = { tipIdx: Math.floor(Date.now() / 86400000) % TIPS.length };
+const ui = { tipIdx: Math.floor(Date.now() / 86400000) % TIPS.length, day: todayISO() };
+const shortDay = (iso) => dateOf(iso).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/ de /g, ' ');
+const dayName = (iso) => { const t = iso === todayISO() ? 'hoy' : iso === addDays(todayISO(), -1) ? 'ayer' : shortDay(iso); return t[0].toUpperCase() + t.slice(1); };
+// "hoy", "ayer" o "el sáb 5 dic"
+const onDay = (iso) => (iso === todayISO() ? 'hoy' : iso === addDays(todayISO(), -1) ? 'ayer' : `el ${shortDay(iso)}`);
 
 /* ---------------- Vistas ---------------- */
 
@@ -139,15 +143,26 @@ function renderQuick() {
 }
 
 function renderToday() {
-  const t = dayTotals(todayISO());
-  if (!t.items.length) return `<h2>Lo de hoy</h2><p class="muted">Aún no registras bebidas hoy.</p>`;
-  return `<h2>Lo de hoy</h2>
-    <div class="dlist">${t.items.slice().reverse().map((x, i) => `
+  const day = ui.day;
+  const t = dayTotals(day);
+  const isToday = day === todayISO();
+  const nav = `<div class="day-nav">
+      <button type="button" class="dn-btn" data-day="-1" aria-label="Día anterior">‹</button>
+      <label class="dn-label"><b>${esc(dayName(day))}</b><input type="date" id="dayPick" value="${day}" max="${todayISO()}" aria-label="Elegir día"></label>
+      <button type="button" class="dn-btn" data-day="1" aria-label="Día siguiente" ${isToday ? 'disabled' : ''}>›</button>
+    </div>
+    ${t.items.length ? `<p class="dn-tot">${Math.round(t.sugar)} g de azúcar · ${Math.round(t.caf)} mg de cafeína</p>` : ''}`;
+  const list = t.items.length
+    ? `<div class="dlist">${t.items.slice().sort((a, b) => b.at.localeCompare(a.at)).map((x, i) => `
       <button type="button" class="drow" data-log="${esc(x.id)}" style="--i:${i}">
         <span class="t">${fmtClock(x.at.slice(11, 16))}</span>
         <span class="ti">${icon(drinkById(x.drinkId)?.icon || 'mod_bebidas')}</span>
         <span class="what"><b>${esc(x.name)}${x.size ? ` · ${esc(x.size)}` : ''}</b><small>${Math.round(x.sugar)} g azúcar · ${Math.round(x.caf)} mg cafeína${x.price ? ` · ${fmt(x.price)}` : ''}</small></span>
-      </button>`).join('')}</div>`;
+      </button>`).join('')}</div>`
+    : `<p class="muted">${isToday ? 'Aún no registras bebidas hoy.' : 'No registraste bebidas ese día.'}</p>`;
+  return `<h2 id="dayList">${isToday ? 'Lo de hoy' : 'Lo que tomaste'}</h2>${nav}${list}
+    <button type="button" class="btn" id="addToDay">+ Agregar ${isToday ? 'otra bebida' : `bebida de ${esc(onDay(day).replace(/^el /, ''))}`}</button>
+    ${isToday ? '<p class="muted small">¿Se te olvidó anotar algo? Toca ‹ para ir a otro día, o toca una barra de la semana.</p>' : ''}`;
 }
 
 function renderWeek() {
@@ -156,11 +171,11 @@ function renderWeek() {
   const tot = days.map((x) => ({ d: x, ...dayTotals(x, d) }));
   const max = Math.max(SUGAR_MAX, ...tot.map((x) => x.sugar));
   const bars = tot.map((x) => `
-    <div class="wb ${x.sugar > SUGAR_MAX ? 'over' : x.sugar > SUGAR_IDEAL ? 'warn' : ''}">
+    <button type="button" class="wb ${x.sugar > SUGAR_MAX ? 'over' : x.sugar > SUGAR_IDEAL ? 'warn' : ''} ${x.d === ui.day ? 'sel' : ''}" data-goday="${x.d}" aria-label="Ver ${esc(dayName(x.d))}">
       <span class="wb-col"><i style="height:${Math.round(x.sugar / max * 100)}%"></i></span>
       <b>${Math.round(x.sugar)}</b>
       <small>${dateOf(x.d).toLocaleDateString('es-MX', { weekday: 'narrow' }).toUpperCase()}</small>
-    </div>`).join('');
+    </button>`).join('');
   // Racha de días sin bebidas azucaradas (más de 5 g), contando desde ayer si hoy aún no hay.
   let streak = 0;
   for (let i = 0; i < 365; i++) {
@@ -195,6 +210,12 @@ function renderTip() {
     <p class="muted small disclaimer">Valores aproximados de etiquetas y tablas públicas; tu bebida puede variar. Puedes ajustarlos al registrar o crear las tuyas en “Mis bebidas”.</p>`;
 }
 
+// Vuelve a pintar y deja a la vista la lista del día elegido.
+function renderDay(scroll = false) {
+  render();
+  if (scroll) $('#dayList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function render() {
   $('#view').innerHTML = [renderHero(), renderAdvice(), renderCoffee(), renderQuick(), renderToday(), renderWeek(), renderTip()].join('');
   applyPhoto();
@@ -206,12 +227,12 @@ function financeData() {
   try { const f = JSON.parse(localStorage.getItem('finanzas.v1')); return f && Array.isArray(f.cards) ? f : null; } catch (e) { return null; }
 }
 
-function drinkSheet(drinkId, logId = null, size = null) {
+function drinkSheet(drinkId, logId = null, size = null, date = null) {
   const d = drinksData();
   const log = logId ? d.log.find((x) => x.id === logId) : null;
   const base = drinkById(log?.drinkId || drinkId, d) || { id: 'otra', name: log?.name || 'Bebida', icon: 'mod_bebidas', sugar: log?.sugar || 0, caf: log?.caf || 0 };
   const fin = financeData();
-  const st = { size: log?.size || (base.sb ? (size || 'Grande') : null), cardId: fin?.lastCardId || fin?.cards?.[0]?.id || null, toFin: false };
+  const st = { date: log ? log.at.slice(0, 10) : (date || todayISO()), size: log?.size || (base.sb ? (size || 'Grande') : null), cardId: fin?.lastCardId || fin?.cards?.[0]?.id || null, toFin: false };
   const mult = () => sizeMult(base, st.size);
   const sheet = openSheet(`
     <div class="ds-head">${icon(base.icon)}<div><h3>${esc(base.name)}</h3><small class="muted">${esc(base.group || '')}</small></div></div>
@@ -221,9 +242,10 @@ function drinkSheet(drinkId, logId = null, size = null) {
       <div class="field"><label class="label" for="dCaf">Cafeína (mg)</label><input id="dCaf" inputmode="decimal" value="${log ? log.caf : Math.round(base.caf * mult())}"></div>
     </div>
     <div class="two">
-      <div class="field"><label class="label" for="dTime">Hora</label><input id="dTime" type="time" value="${esc(log ? log.at.slice(11, 16) : localStamp().slice(11, 16))}"></div>
-      <div class="field"><label class="label" for="dPrice">Precio (opcional)</label><input id="dPrice" inputmode="decimal" value="${log?.price ?? base.price ?? ''}" placeholder="$0.00"></div>
+      <div class="field"><label class="label" for="dDate">Día</label><input id="dDate" type="date" value="${st.date}" max="${todayISO()}"></div>
+      <div class="field"><label class="label" for="dTime">Hora</label><input id="dTime" type="time" value="${esc(log ? log.at.slice(11, 16) : st.date === todayISO() ? localStamp().slice(11, 16) : '12:00')}"></div>
     </div>
+    <div class="field"><label class="label" for="dPrice">Precio (opcional)</label><input id="dPrice" inputmode="decimal" value="${log?.price ?? base.price ?? ''}" placeholder="$0.00"></div>
     ${!log && fin ? `<label class="check"><input type="checkbox" id="dFin"> Anotar el gasto en Finanzas</label><div class="chips" id="dCards" hidden></div>` : ''}
     <div class="ds-preview" id="dPreview"></div>
     <button type="button" class="btn primary" id="dSave">${log ? 'Guardar cambios' : 'Registrar'}</button>
@@ -234,14 +256,17 @@ function drinkSheet(drinkId, logId = null, size = null) {
     const sugar = parseAmount($('#dSugar', sheet).value) || 0;
     const caf = parseAmount($('#dCaf', sheet).value) || 0;
     const w = coffeeWindow();
-    const at = `${log ? log.at.slice(0, 10) : todayISO()}T${$('#dTime', sheet).value || '12:00'}`;
+    const day = $('#dDate', sheet).value || todayISO();
+    const isToday = day === todayISO();
+    const at = `${day}T${$('#dTime', sheet).value || '12:00'}`;
     const rest = log ? { ...d, log: d.log.filter((x) => x.id !== log.id) } : d;
     const atBed = caffeineAt(nextBedtime(w.bed), rest, { at, caf });
     const daySugar = dayTotals(at.slice(0, 10), rest).sugar + sugar;
     const late = caf && toMinutes(at.slice(11, 16)) > w.untilMin % 1440 && toMinutes(at.slice(11, 16)) > toMinutes(w.from);
     const lines = [];
-    if (sugar) lines.push(`<span class="${daySugar > SUGAR_MAX ? 'bad' : daySugar > SUGAR_IDEAL ? 'meh' : ''}">Con esta llevarías <b>${Math.round(daySugar)} g</b> de azúcar hoy (${tsp(daySugar)} cditas).</span>`);
-    if (caf) lines.push(`<span class="${atBed > 50 ? 'bad' : ''}">A tu hora de dormir (${fmtClock(w.bed)}) te quedarían <b>≈ ${atBed} mg</b> de cafeína.${late ? ' Ya pasó tu hora límite.' : ''}</span>`);
+    if (sugar) lines.push(`<span class="${daySugar > SUGAR_MAX ? 'bad' : daySugar > SUGAR_IDEAL ? 'meh' : ''}">Con esta ${isToday ? 'llevarías' : 'serían'} <b>${Math.round(daySugar)} g</b> de azúcar ${esc(onDay(day))} (${tsp(daySugar)} cditas).</span>`);
+    if (day > todayISO()) lines.unshift('<span class="bad">Ese día todavía no llega.</span>');
+    if (caf && isToday) lines.push(`<span class="${atBed > 50 ? 'bad' : ''}">A tu hora de dormir (${fmtClock(w.bed)}) te quedarían <b>≈ ${atBed} mg</b> de cafeína.${late ? ' Ya pasó tu hora límite.' : ''}</span>`);
     if (!sugar && !caf) lines.push('<span>Sin azúcar ni cafeína. ¡Bien! ✦</span>');
     $('#dPreview', sheet).innerHTML = lines.join('');
   };
@@ -282,22 +307,26 @@ function drinkSheet(drinkId, logId = null, size = null) {
       const caf = parseAmount($('#dCaf', sheet).value) || 0;
       const price = parseAmount($('#dPrice', sheet).value);
       const time = $('#dTime', sheet).value || localStamp().slice(11, 16);
+      let day = $('#dDate', sheet).value || todayISO();
+      if (day > todayISO()) { toast('Ese día todavía no llega'); return; }
       if (log) {
         const dd = drinksData();
         const x = dd.log.find((y) => y.id === log.id);
-        Object.assign(x, { sugar, caf, size: st.size, at: `${x.at.slice(0, 10)}T${time}`, price: Number.isFinite(price) ? price : null });
-        saveDrinks(dd); closeSheet(); render(); toast('Guardado ✓');
+        Object.assign(x, { sugar, caf, size: st.size, at: `${day}T${time}`, price: Number.isFinite(price) ? price : null });
+        ui.day = day; saveDrinks(dd); closeSheet(); render(); toast('Guardado ✓');
         return;
       }
-      const entry = addDrinkLog({ drinkId: base.id, name: base.name, size: st.size, sugar, caf, price: Number.isFinite(price) ? price : null, at: `${todayISO()}T${time}` });
+      const entry = addDrinkLog({ drinkId: base.id, name: base.name, size: st.size, sugar, caf, price: Number.isFinite(price) ? price : null, at: `${day}T${time}` });
       if (!entry) return;
       if (st.toFin && Number.isFinite(price) && price > 0) {
         const f = financeData();
-        f.movements.push({ id: uid(), createdAt: Date.now(), type: 'gasto', amount: price, cardId: st.cardId, person: null, owed: null, category: 'comida', note: `${base.name}${st.size ? ` ${st.size}` : ''}`, date: todayISO() });
+        f.movements.push({ id: uid(), createdAt: Date.now(), type: 'gasto', amount: price, cardId: st.cardId, person: null, owed: null, category: 'comida', note: `${base.name}${st.size ? ` ${st.size}` : ''}`, date: day });
         if (st.cardId) f.lastCardId = st.cardId;
         localStorage.setItem('finanzas.v1', JSON.stringify(f));
       }
+      ui.day = day;
       closeSheet(); render();
+      if (day !== todayISO()) { toast(`Registrada ${onDay(day)} ✓ · ese día: ${Math.round(dayTotals(day).sugar)} g azúcar`); return; }
       const t = dayTotals(todayISO());
       celebrate(base.icon, sugar ? `${Math.round(sugar)} g de azúcar` : '¡Registrada!', t.sugar > SUGAR_MAX ? `Hoy llevas ${Math.round(t.sugar)} g: pasaste el límite` : t.sugar > SUGAR_IDEAL ? `Hoy llevas ${Math.round(t.sugar)} g de azúcar` : caf ? `${Math.round(caf)} mg de cafeína` : 'Anotada ✦');
       return;
@@ -310,7 +339,7 @@ function drinkSheet(drinkId, logId = null, size = null) {
   });
 }
 
-function catalogSheet() {
+function catalogSheet(date = null) {
   const d = drinksData();
   const groups = {};
   for (const x of allDrinks(d)) (groups[x.group] = groups[x.group] || []).push(x);
@@ -333,15 +362,15 @@ function catalogSheet() {
       e.stopPropagation();
       if (!confirm('¿Quitar esta bebida de tu lista? (Lo que ya registraste se queda.)')) return;
       const dd = drinksData(); dd.custom = dd.custom.filter((x) => x.id !== rm.dataset.rm); saveDrinks(dd);
-      closeSheet(); setTimeout(catalogSheet, 250); return;
+      closeSheet(); setTimeout(() => catalogSheet(date), 250); return;
     }
     const pk = e.target.closest('[data-pick]');
-    if (pk) { closeSheet(); setTimeout(() => drinkSheet(pk.dataset.pick), 250); return; }
-    if (e.target.closest('#newDrink')) { closeSheet(); setTimeout(newDrinkSheet, 250); }
+    if (pk) { closeSheet(); setTimeout(() => drinkSheet(pk.dataset.pick, null, null, date), 250); return; }
+    if (e.target.closest('#newDrink')) { closeSheet(); setTimeout(() => newDrinkSheet(date), 250); }
   });
 }
 
-function newDrinkSheet() {
+function newDrinkSheet(date = null) {
   const st = { icon: 'mod_bebidas' };
   const sheet = openSheet(`
     <h3>Mi bebida</h3>
@@ -366,7 +395,7 @@ function newDrinkSheet() {
       dd.custom = dd.custom || [];
       const x = { id: `mi-${uid()}`, name, icon: st.icon, sugar: parseAmount($('#nSugar', sheet).value) || 0, caf: parseAmount($('#nCaf', sheet).value) || 0, price: Number.isFinite(price) ? price : null };
       dd.custom.push(x); saveDrinks(dd); closeSheet(); render();
-      setTimeout(() => drinkSheet(x.id), 250);
+      setTimeout(() => drinkSheet(x.id, null, null, date), 250);
     }
   });
 }
@@ -374,13 +403,23 @@ function newDrinkSheet() {
 /* ---------------- Eventos ---------------- */
 
 function bind() {
-  $('#add').addEventListener('click', catalogSheet);
+  $('#add').addEventListener('click', () => catalogSheet());
+  document.addEventListener('change', (e) => {
+    if (e.target.id !== 'dayPick' || !e.target.value) return;
+    ui.day = e.target.value > todayISO() ? todayISO() : e.target.value;
+    renderDay();
+  });
   document.addEventListener('click', (e) => {
     if (e.target.closest('.sheet')) return;
     const r = e.target.closest('[data-rec]'); if (r) { drinkSheet(r.dataset.rec, null, r.dataset.size || null); return; }
     const f = e.target.closest('[data-drink]'); if (f) { drinkSheet(f.dataset.drink); return; }
     const l = e.target.closest('[data-log]'); if (l) { const x = drinksData().log.find((y) => y.id === l.dataset.log); if (x) drinkSheet(x.drinkId, x.id); return; }
     if (e.target.closest('#allDrinks')) { catalogSheet(); return; }
+    if (e.target.closest('#addToDay')) { catalogSheet(ui.day); return; }
+    const dn = e.target.closest('[data-day]');
+    if (dn && !dn.disabled) { const n = addDays(ui.day, Number(dn.dataset.day)); if (n <= todayISO()) { ui.day = n; renderDay(); } return; }
+    const g = e.target.closest('[data-goday]');
+    if (g) { ui.day = g.dataset.goday; renderDay(true); return; }
     if (e.target.closest('#nextTip')) { ui.tipIdx = (ui.tipIdx + 1) % TIPS.length; $('#tipText').textContent = TIPS[ui.tipIdx]; replay($('#tipText'), 'enter'); }
   });
 }
