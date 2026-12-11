@@ -59,6 +59,10 @@ function stats() {
   // Bebidas de hoy
   const drinksToday = (read('bebidas.v1')?.log || []).filter((x) => x.at.slice(0, 10) === today);
   out.drinks = { n: drinksToday.length, sugar: Math.round(drinksToday.reduce((a, x) => a + (x.sugar || 0), 0)), caf: Math.round(drinksToday.reduce((a, x) => a + (x.caf || 0), 0)) };
+  // Gym esta semana
+  const gym = read('gym.v1');
+  const ws = addDays(today, -((dateOf(today).getDay() + 6) % 7));
+  out.gym = gym ? { done: new Set((gym.sessions || []).filter((x) => x.date >= ws).map((x) => x.date)).size, goal: gym.goals?.days || 3 } : null;
   out.shopping = (read('compras.v1')?.items || []).filter((i) => !i.done).length;
 
   const nights = read('sueno.v1')?.nights || {};
@@ -348,6 +352,7 @@ function renderTiles(s) {
     { href: 'brain/', icon: 'mod_brain', name: 'Second brain', sub: s.brainDue ? `${softTitle(s.brainDue.title)}: ${(() => { const d = daysBetween(todayISO(), s.brainDue.due); return d < 0 ? 'vencido' : d === 0 ? 'hoy' : `en ${d} día${d === 1 ? '' : 's'}`; })()}` : s.brainCount ? `${s.brainCount} ficha${s.brainCount === 1 ? '' : 's'}` : 'Casa, autos y papeles' },
     { href: 'fechas/', icon: 'mod_fechas', name: 'Countdown', sub: s.nextDate ? `${s.nextDate.name} · ${s.nextDate.when}` : 'Cumpleaños y eventos' },
     { href: 'bebidas/', icon: 'mod_bebidas', name: 'Bebidas', sub: s.drinks.n ? `Hoy: ${s.drinks.sugar} g azúcar · ${s.drinks.caf} mg` : 'Azúcar y cafeína' },
+    { href: 'gym/', icon: 'ejercicio', name: 'Gym', sub: s.gym ? `Semana: ${s.gym.done} de ${s.gym.goal}` : 'Entrenos, progreso y comida' },
     { href: 'sueno/', icon: 'mod_sueno', name: 'Sueño', sub: s.sleep ? `Anoche: ${Math.floor(s.sleep.minutes / 60)} h ${Math.round(s.sleep.minutes % 60)} min` : '¿Cómo dormiste?' },
   ];
   const hidden = new Set(settings.data.hiddenTiles || []);

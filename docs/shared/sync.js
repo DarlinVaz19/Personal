@@ -188,9 +188,60 @@ function mergeCalendar(data, evs) {
 }
 
 // Importa todo lo que traiga el texto directo al almacenamiento (para Hoy y otras páginas).
+
+/* ---------------- Salud (Apple Watch / iPhone) ---------------- */
+// Líneas "salud;tipo;fecha;valor" que arma el atajo con "Buscar muestras de salud".
+const HEALTH_TYPES = [
+  ['pasos', /pasos|steps/], ['kcal', /kcal|diet|calor|consumid/], ['energia', /energ|activa|active/], ['ejercicio', /ejercicio|exercise/],
+  ['proteina', /prote/], ['peso', /peso|weight|masa corporal|body ?mass/],
+];
+function healthNum(v) {
+  let t = String(v).replace(/[^\d.,-]/g, '');
+  if (/,\d{1,2}$/.test(t) && !/\.\d{3},/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); // 62,5
+  else t = t.replace(/,/g, '');
+  if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); // 8.432 pasos
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? n : null;
+}
+function parseHealth(text) {
+  const days = {};
+  for (const line of String(text).split(/\r?\n/)) {
+    const parts = line.split(';').map((x) => x.trim());
+    if (parts.length < 4 || !/^salud$/i.test(parts[0])) continue;
+    const label = parts[1].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const type = HEALTH_TYPES.find(([, re]) => re.test(label))?.[0];
+    const when = parseWhen(parts[2]);
+    const val = healthNum(parts.slice(3).join(';'));
+    if (!type || !when || val === null) continue;
+    const d = isoOf(when);
+    const day = (days[d] = days[d] || {});
+    if (type === 'peso') day.peso = val; // el último del día
+    else day[type] = (day[type] || 0) + val;
+  }
+  return days;
+}
+function mergeHealth(text) {
+  const days = parseHealth(text);
+  const keys = Object.keys(days);
+  if (!keys.length) return 0;
+  let g;
+  try { g = JSON.parse(localStorage.getItem('gym.v1')); } catch (e) { g = null; }
+  g = g || {};
+  g.health = g.health || {}; g.body = g.body || {};
+  for (const d of keys) {
+    const { peso, ...rest } = days[d];
+    if (Object.keys(rest).length) g.health[d] = { ...(g.health[d] || {}), ...rest };
+    if (peso) g.body[d] = { ...(g.body[d] || {}), weight: Math.round(peso * 10) / 10, from: 'salud' };
+  }
+  g.healthAt = Date.now();
+  localStorage.setItem('gym.v1', JSON.stringify(g));
+  return keys.length;
+}
+
 function importEverything(text) {
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-  const res = { nights: 0, events: 0, lastNight: null, todayEvents: 0 };
+  const res = { nights: 0, events: 0, lastNight: null, todayEvents: 0, healthDays: 0 };
+  res.healthDays = mergeHealth(text);
   const { nights } = parseWatch(text);
   if (Object.keys(nights).length) {
     const su = get('sueno.v1', { nights: {}, goal: 480 });
