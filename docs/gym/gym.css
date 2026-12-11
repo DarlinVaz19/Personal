@@ -96,3 +96,22 @@
 .steps-list { padding-left: 20px; }
 .steps-list li { margin-bottom: 10px; line-height: 1.45; }
 .steps-list code { background: var(--surface-2); padding: 1px 5px; border-radius: 6px; font-size: 13px; }
+
+/* Plan del equipo */
+.next-card { padding: 14px 16px; margin-bottom: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.next-card small { display: block; font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; }
+.next-card b { display: block; font-size: 21px; margin: 4px 0 2px; }
+.next-card > span { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }
+.next-card .late { margin: 8px 0 0; font-size: 13.5px; }
+.ex-card .goal { color: var(--text); font-weight: 600; }
+.ex-card .warn { color: var(--out); font-weight: 600; }
+.chk { border: 1px dashed var(--border); border-radius: 14px; padding: 8px 12px; margin: 10px 0; }
+.chk summary { font-weight: 700; color: var(--accent); cursor: pointer; }
+.chk label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; line-height: 1.35; }
+.chk input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin-top: 1px; }
+.chk input:checked + * , .chk label:has(input:checked) { color: var(--muted); text-decoration: line-through; }
+.rules-card details { border-bottom: 1px dashed var(--border); padding: 8px 0; }
+.rules-card summary { font-weight: 650; cursor: pointer; }
+.rules-card ol { padding-left: 20px; margin: 8px 0 0; }
+.rules-card li { margin-bottom: 8px; font-size: 14px; line-height: 1.4; }
+.rules-card p { font-size: 14px; line-height: 1.45; margin: 8px 0 0; }

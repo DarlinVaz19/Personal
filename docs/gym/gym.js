@@ -5,15 +5,40 @@
 
 const EX = (id, name, group, kind = 'peso') => ({ id, name, group, kind });
 const DEFAULT_EXERCISES = [
-  EX('sentadilla', 'Sentadilla', 'Pierna'), EX('prensa', 'Prensa', 'Pierna'), EX('ext-pierna', 'Extensión de pierna', 'Pierna'),
-  EX('curl-fem', 'Curl femoral', 'Pierna'), EX('hip-thrust', 'Hip thrust', 'Glúteo'), EX('rumano', 'Peso muerto rumano', 'Glúteo'),
-  EX('abductores', 'Abductores', 'Glúteo'), EX('patada', 'Patada de glúteo', 'Glúteo'),
+  EX('prensa', 'Prensa de piernas', 'Pierna'), EX('ext-pierna', 'Extensión de pierna', 'Pierna'),
+  EX('curl-fem', 'Curl femoral sentado', 'Pierna'), EX('aductores', 'Aductores (máquina)', 'Pierna'), EX('gemelos', 'Gemelos sentado', 'Pierna'),
+  EX('hip-thrust', 'Hip thrust (máquina)', 'Glúteo'), EX('abductores', 'Abductores (máquina)', 'Glúteo'), EX('patada', 'Patada de glúteo (máquina o polea)', 'Glúteo'),
+  EX('puente', 'Puente de glúteo', 'Glúteo'),
   EX('press-pecho', 'Press de pecho (máquina)', 'Tren superior'), EX('jalon', 'Jalón al pecho', 'Tren superior'),
-  EX('remo', 'Remo sentado', 'Tren superior'), EX('press-hombro', 'Press de hombro', 'Tren superior'),
+  EX('remo', 'Remo sentado (con apoyo)', 'Tren superior'), EX('press-hombro', 'Press de hombro sentado (máquina)', 'Tren superior'),
   EX('laterales', 'Elevaciones laterales', 'Tren superior'), EX('biceps', 'Curl de bíceps', 'Tren superior'),
-  EX('triceps', 'Extensión de tríceps', 'Tren superior'), EX('abdomen', 'Abdominales (máquina)', 'Core'),
-  EX('plancha', 'Plancha (segundos)', 'Core', 'tiempo'),
-  EX('caminadora', 'Caminadora', 'Cardio', 'cardio'), EX('eliptica', 'Elíptica', 'Cardio', 'cardio'), EX('bici', 'Bicicleta', 'Cardio', 'cardio'),
+  EX('triceps', 'Extensión de tríceps en polea', 'Tren superior'),
+  EX('deadbug', 'Dead bug (bicho muerto)', 'Core'), EX('pallof', 'Press Pallof', 'Core'), EX('plancha', 'Plancha (segundos)', 'Core', 'tiempo'),
+  EX('eliptica', 'Elíptica', 'Cardio', 'cardio'), EX('bici', 'Bici estática', 'Cardio', 'cardio'), EX('caminadora', 'Caminadora (caminar)', 'Cardio', 'cardio'),
+  // Fuera del plan por la espalda: se quedan solo por si ya los usabas.
+  { ...EX('sentadilla', 'Sentadilla libre con barra', 'Pierna'), avoid: true }, { ...EX('rumano', 'Peso muerto', 'Glúteo'), avoid: true },
+];
+
+/* Plan "Equipo Sudor": A, B, C en rotación; desde el lunes 14, lunes, miércoles y viernes. Nivel Base. */
+const BASE = { sets: 2, lo: 10, hi: 15, rir: 3 };
+const PLAN = {
+  name: 'Equipo Sudor', level: 'Base', total: 26, firstDays: ['2026-12-10', '2026-12-11'], from: '2026-12-14', weekdays: [1, 3, 5],
+  rot: ['p-a', 'p-b', 'p-c'],
+};
+const PLAN_ROUTINES = [
+  { id: 'p-a', name: 'Día A · Pierna', ex: ['prensa', 'ext-pierna', 'curl-fem', 'abductores', 'aductores', 'gemelos'] },
+  { id: 'p-b', name: 'Día B · Torso', ex: ['press-pecho', 'jalon', 'remo', 'press-hombro', 'biceps', 'triceps'] },
+  { id: 'p-c', name: 'Día C · Glúteo y core', ex: ['hip-thrust', 'patada', 'abductores', 'puente', 'deadbug', 'pallof', 'plancha'], cfg: { plancha: { sets: 2, lo: 20, hi: 40, rir: 3 } } },
+];
+const WARMUP = ['5 min de bici estática o elíptica suave (que puedas hablar)', '8 gato-camello a cuatro patas, despacio', '10 puentes de glúteo sin peso', '5 por lado de perro-pájaro, lento', '10 círculos de cadera y de hombros', '1 serie de aproximación en el primer ejercicio: mitad de peso, 10 repeticiones'];
+const COOLDOWN = ['30 s rodillas al pecho, balanceo suave', '30 s por lado: glúteo en "figura 4"', '30 s por lado: isquios con toalla o banda', '30 s por lado: cuádriceps', '45 s postura del niño respirando hondo'];
+const BACK_RULES = [
+  ['Respaldo siempre', 'Si la máquina tiene respaldo o cojín, la espalda no se despega. Si se despega, sobra peso.'],
+  ['Respira', 'Exhala al hacer la fuerza; no aguantes la respiración con peso.'],
+  ['Cero carga sobre la columna', 'Nada de barra en la espalda ni levantar peso del suelo doblando la espalda: dobla las rodillas.'],
+  ['Sin impacto', 'Nada de saltos ni carrera. El cardio, en bici estática o elíptica.'],
+  ['Escucha el dolor', 'Ardor muscular, sí. Dolor punzante, que baja por la pierna u hormigueo: para ese ejercicio. Si dura días, ve con un fisioterapeuta.'],
+  ['Fuera del plan', 'Peso muerto, sentadilla libre con barra, buenos días, remo con barra inclinado, press de hombro de pie, hiperextensiones con peso y abdominales jalando el cuello.'],
 ];
 const DEFAULT_ROUTINES = [
   { id: 'r-pierna', name: 'Pierna y glúteo', ex: ['sentadilla', 'prensa', 'hip-thrust', 'rumano', 'abductores', 'caminadora'] },
@@ -29,6 +54,18 @@ const G = store.data;
 G.exercises = G.exercises || DEFAULT_EXERCISES; G.routines = G.routines || DEFAULT_ROUTINES;
 G.sessions = G.sessions || []; G.body = G.body || {}; G.health = G.health || {}; G.food = G.food || {};
 G.goals = { days: 3, weight: null, kcal: null, protein: null, ...(G.goals || {}) };
+// Agrega ejercicios nuevos y el plan del equipo sin perder lo que ya tenías.
+for (const x of DEFAULT_EXERCISES) {
+  const have = G.exercises.find((y) => y.id === x.id);
+  if (!have) G.exercises.push(x); else if (x.avoid) Object.assign(have, { name: x.name, avoid: true });
+}
+if (!G.plan) {
+  G.plan = PLAN;
+  const used = new Set(G.sessions.map((x) => x.routineId));
+  const keep = G.routines.filter((r) => !['r-pierna', 'r-superior', 'r-full'].includes(r.id) || used.has(r.id));
+  G.routines = [...PLAN_ROUTINES, ...keep];
+  store.save();
+}
 
 const ui = { prog: null };
 const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : null; };
@@ -51,20 +88,78 @@ function bestOf(exId, beforeDate = '9999') {
   for (const s of G.sessions) if (s.date < beforeDate) for (const st of s.sets?.[exId] || []) if (!best || e1rm(st) > e1rm(best)) best = st;
   return best;
 }
-// Sugerencia para progresar: si en todas tus series llegaste a 12 repeticiones, sube un poco el peso.
-function suggestion(ex, last) {
+// Series, rango de repeticiones y repeticiones "de sobra" de cada ejercicio en una rutina.
+function target(routine, exId) {
+  const ex = exById(exId);
+  const base = ex?.kind === 'tiempo' ? { sets: 2, lo: 20, hi: 40, rir: 3 } : BASE;
+  return { ...base, ...(routine?.cfg?.[exId] || {}) };
+}
+// Doble progresión: primero repeticiones; cuando todas las series llegan arriba del rango, sube un escalón de peso y vuelve abajo.
+function suggestion(ex, last, t = BASE) {
   if (!last || ex.kind !== 'peso') return null;
   const sets = last.sets.filter((s) => s.w);
   if (!sets.length) return null;
   const top = Math.max(...sets.map((s) => s.w));
   const atTop = sets.filter((s) => s.w === top);
-  if (atTop.every((s) => s.r >= 12)) return { w: top + (top < 20 ? 1 : 2.5), txt: `Llegaste a 12 en todas: prueba ${kg(top + (top < 20 ? 1 : 2.5))}` };
-  if (atTop.some((s) => s.r < 6)) return { w: top, txt: 'Te costó: quédate en este peso hasta hacer 8–12' };
-  return { w: top, txt: `Mismo peso y busca una repetición más (${Math.max(...atTop.map((s) => s.r)) + 1})` };
+  const step = 2.5;
+  if (atTop.length >= t.sets && atTop.every((s) => s.r >= t.hi)) return { w: top + step, r: t.lo, txt: `Llegaste a ${t.hi} en todas: sube un pin (≈ ${kg(top + step)}) y vuelve a ${t.lo}` };
+  if (atTop.some((s) => s.r < t.lo)) return { w: top, txt: `No llegaste a ${t.lo}: quédate en este peso (o bájalo un pin)` };
+  return { w: top, txt: `Mismo peso y busca una repetición más (hasta ${t.hi})` };
 }
 const setsTxt = (ex, sets) => (ex.kind === 'cardio' ? `${sets.reduce((a, s) => a + (s.m || 0), 0)} min`
   : ex.kind === 'tiempo' ? sets.map((s) => `${s.r}s`).join(' · ')
   : `${sets.map((s) => `${s.w ? `${s.w}×` : ''}${s.r}`).join(' · ')}${sets.some((s) => s.w) ? ' (kg×reps)' : ''}`);
+
+/* ---------------- Plan ---------------- */
+
+function planDates() {
+  const p = G.plan; if (!p) return [];
+  const out = [...p.firstDays];
+  for (let d = p.from; out.length < p.total; d = addDays(d, 1)) if (p.weekdays.includes(dateOf(d).getDay())) out.push(d);
+  return out;
+}
+function planState() {
+  const p = G.plan; if (!p) return null;
+  const today = todayISO();
+  const dates = planDates();
+  const done = G.sessions.filter((s) => p.rot.includes(s.routineId));
+  const n = done.length;
+  const isPlanDay = (d) => p.firstDays.includes(d) || (d >= p.from && p.weekdays.includes(dateOf(d).getDay()));
+  const trainedToday = done.some((s) => s.date === today);
+  let next = today;
+  if (trainedToday || !isPlanDay(today)) { next = addDays(today, 1); while (!isPlanDay(next)) next = addDays(next, 1); }
+  const due = dates.filter((d) => d < today);
+  const doneDates = new Set(done.map((s) => s.date));
+  const missed = due.filter((d) => !doneDates.has(d));
+  const behind = Math.max(0, due.length - done.filter((s) => s.date < today).length);
+  const week = Math.min(9, Math.floor(daysBetween(weekStart(p.firstDays[0]), today) / 7) + 1);
+  return { n, total: p.total, routine: G.routines.find((r) => r.id === p.rot[n % p.rot.length]), next, behind, lastMissed: missed[missed.length - 1] || null, week, finished: n >= p.total };
+}
+
+function renderNext() {
+  const P = planState();
+  if (!P) return '';
+  if (P.finished) return `<div class="card pad next-card"><b>¡Terminaste las ${P.total} sesiones del plan ${esc(G.plan.name)}!</b><p class="muted small">Pídele a tu amigo la siguiente fase o sigue repitiendo las rutinas con la doble progresión.</p></div>`;
+  const r = P.routine;
+  return `<div class="card next-card">
+      <small>Próxima sesión · ${P.n + 1} de ${P.total} · semana ${P.week} de 9</small>
+      <b>${esc(r?.name || '')}</b>
+      <span>${P.next === todayISO() ? 'Hoy' : esc(dayLbl(P.next)[0].toUpperCase() + dayLbl(P.next).slice(1))} · ${esc(G.plan.name)} · nivel ${esc(G.plan.level)}</span>
+      <button type="button" class="btn primary" data-start="${esc(r?.id || '')}">Empezar ${esc((r?.name || '').split(' · ')[0])}</button>
+      ${P.behind && P.lastMissed ? `<p class="late">¿Ya entrenaste ${esc(dayLbl(P.lastMissed))}? <button type="button" class="link small" data-late="${esc(r?.id || '')}" data-date="${P.lastMissed}">Regístralo con esa fecha</button></p>` : ''}
+    </div>`;
+}
+
+function renderRules() {
+  return `<h2>Cuida tu espalda</h2>
+    <div class="card pad rules-card">
+      <details><summary>Las 6 reglas del plan</summary><ol>${BACK_RULES.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol></details>
+      <details><summary>¿Qué es "te sobran 3"?</summary><p>Al terminar la serie, con buena técnica, podrías haber hecho unas 3 repeticiones más. Si te sobran más, sube el peso; si no llegas, bájalo.</p></details>
+      <details><summary>Tu nivel: Base</summary><p>Primero aprende cada movimiento; sube repeticiones antes que peso. Comer suficiente, con algo de proteína en cada comida, y dormir bien cuentan tanto como el gimnasio.</p></details>
+      <details><summary>Turnos con tu equipo</summary><p>Una persona hace su serie y las otras dos descansan (sale solo entre 90 s y 2 min). Orden: Darlin, Alison, Luis. Cada quien cambia el pin a su peso.</p></details>
+      <p class="muted small">Plan orientativo; no sustituye la valoración de un profesional. Si una máquina no existe en tu gym, usa la versión sentada o apoyada más parecida.</p>
+    </div>`;
+}
 
 /* ---------------- Vista ---------------- */
 
@@ -94,6 +189,7 @@ function renderHero() {
 
 function renderTrain() {
   return `<h2>Entrenar</h2>
+    ${renderNext()}
     <div class="routines">${G.routines.map((r, i) => {
       const last = G.sessions.filter((s) => s.routineId === r.id).sort((a, b) => b.date.localeCompare(a.date))[0];
       return `<button type="button" class="routine" data-start="${esc(r.id)}" style="--i:${i}">
@@ -125,7 +221,7 @@ function renderProgress() {
   const max = Math.max(...pts.map((p) => p.w)), min = Math.min(...pts.map((p) => p.w));
   const diff = pts[pts.length - 1].w - pts[0].w;
   const best = bestOf(ex.id);
-  const sug = suggestion(ex, lastSets(ex.id));
+  const sug = suggestion(ex, lastSets(ex.id), target(G.routines.find((r) => r.ex.includes(ex.id)), ex.id));
   return `<h2>Progreso</h2>
     <div class="chips prog-chips">${withData.map((x) => `<button type="button" class="chip" data-prog="${esc(x.id)}" aria-pressed="${x.id === ex.id}">${esc(x.name)}</button>`).join('')}</div>
     <div class="card pad prog-card">
@@ -222,30 +318,41 @@ function renderConnect() {
 }
 
 function render() {
-  $('#view').innerHTML = [renderHero(), renderTrain(), renderProgress(), renderHistory(), renderFood(), renderBody(), renderGoals(), renderConnect()].join('');
+  $('#view').innerHTML = [renderHero(), renderTrain(), renderProgress(), renderHistory(), renderFood(), renderBody(), renderGoals(), renderRules(), renderConnect()].join('');
   applyPhoto();
 }
 
 /* ---------------- Entreno ---------------- */
 
-function sessionSheet(routineId, sessionId = null) {
+function freshSets(ex, t) {
+  if (ex.kind === 'cardio') return [{ m: 20, done: false }];
+  return Array.from({ length: t.sets }, () => ({ w: null, r: t.lo, done: false }));
+}
+const checklist = (title, list, id) => `<details class="chk"><summary>${title}</summary>${list.map((x, i) => `<label><input type="checkbox" data-chk="${id}-${i}"> ${esc(x)}</label>`).join('')}</details>`;
+
+function sessionSheet(routineId, sessionId = null, onDate = null) {
   const old = sessionId ? G.sessions.find((s) => s.id === sessionId) : null;
   const routine = G.routines.find((r) => r.id === (old?.routineId ?? routineId));
-  const date = old?.date || todayISO();
+  const date = old?.date || onDate || todayISO();
   const st = { date, ex: old ? Object.keys(old.sets) : (routine?.ex.slice() || []), sets: {} };
   for (const id of st.ex) {
     const ex = exById(id); if (!ex) continue;
     if (old) { st.sets[id] = old.sets[id].map((s) => ({ ...s })); continue; }
     const last = lastSets(id, date);
-    const sug = suggestion(ex, last);
-    st.sets[id] = last ? last.sets.map((s) => ({ ...s, w: s.w && sug && s.w === Math.max(...last.sets.map((y) => y.w || 0)) ? sug.w : s.w, done: false }))
-      : ex.kind === 'cardio' ? [{ m: 20, done: false }] : [{ w: null, r: ex.kind === 'tiempo' ? 30 : 12, done: false }, { w: null, r: ex.kind === 'tiempo' ? 30 : 12, done: false }, { w: null, r: ex.kind === 'tiempo' ? 30 : 12, done: false }];
+    const t = target(routine, id);
+    const sug = suggestion(ex, last, t);
+    st.sets[id] = last ? last.sets.map((s) => {
+      const isTop = s.w && sug && s.w === Math.max(...last.sets.map((y) => y.w || 0));
+      return { ...s, w: isTop ? sug.w : s.w, r: isTop && sug.r ? sug.r : s.r, done: false };
+    }) : freshSets(ex, t);
   }
   const sheet = openSheet(`
     <div class="ss-head"><h3>${esc(old?.name || routine?.name || 'Entreno libre')}</h3>
       <input type="date" id="sDate" value="${date}" max="${todayISO()}" aria-label="Día"></div>
     <p class="muted small">Ya puse lo de la vez pasada (con la sugerencia para progresar). Cambia lo que haya sido distinto y marca ✓ cada serie que hagas: solo se guardan las marcadas.</p>
+    ${old ? '' : checklist('Calentamiento · 10 min', WARMUP, 'w')}
     <div id="sEx"></div>
+    ${old ? '' : checklist('Vuelta a la calma · 5 min', COOLDOWN, 'c')}
     <details class="add-ex"><summary>+ Agregar ejercicio</summary><div class="chips" id="sAdd"></div></details>
     <button type="button" class="btn primary" id="sSave">${old ? 'Guardar cambios' : 'Terminar entreno'}</button>
     ${old ? '<button type="button" class="btn danger" id="sDel">Eliminar entreno</button>' : ''}`);
@@ -253,17 +360,20 @@ function sessionSheet(routineId, sessionId = null) {
     $('#sEx', sheet).innerHTML = st.ex.map((id) => {
       const ex = exById(id); if (!ex) return '';
       const last = old ? null : lastSets(id, st.date);
-      const sug = old ? null : suggestion(ex, last);
+      const t = target(routine, id);
+      const sug = old ? null : suggestion(ex, last, t);
       const rows = st.sets[id].map((s, i) => ex.kind === 'cardio'
         ? `<div class="set" data-ex="${id}" data-i="${i}"><span class="n">${i + 1}</span><input data-f="m" inputmode="numeric" value="${s.m ?? ''}" placeholder="min"><span class="u">min</span><button type="button" class="tick ${s.done ? 'on' : ''}" data-tick>✓</button></div>`
         : `<div class="set" data-ex="${id}" data-i="${i}"><span class="n">${i + 1}</span>${ex.kind === 'peso' ? `<input data-f="w" inputmode="decimal" value="${s.w ?? ''}" placeholder="kg"><span class="u">kg ×</span>` : ''}<input data-f="r" inputmode="numeric" value="${s.r ?? ''}" placeholder="${ex.kind === 'tiempo' ? 's' : 'reps'}"><span class="u">${ex.kind === 'tiempo' ? 's' : 'reps'}</span><button type="button" class="tick ${s.done ? 'on' : ''}" data-tick>✓</button></div>`).join('');
       return `<div class="ex-card"><div class="ex-top"><b>${esc(ex.name)}</b><button type="button" class="x" data-rmex="${id}" aria-label="Quitar">×</button></div>
-        ${last ? `<small class="muted">La vez pasada (${esc(dayLbl(last.date))}): ${esc(setsTxt(ex, last.sets))}</small>` : '<small class="muted">Primera vez: elige un peso con el que llegues a 10–12 con buena técnica.</small>'}
+        ${ex.kind !== 'cardio' ? `<small class="goal">Meta: ${t.sets} series × ${t.lo}–${t.hi}${ex.kind === 'tiempo' ? ' s' : ''} · te sobran ${t.rir}</small>` : ''}
+        ${ex.avoid ? '<small class="warn">Fuera de tu plan: cuida la espalda.</small>' : ''}
+        ${last ? `<small class="muted">La vez pasada (${esc(dayLbl(last.date))}): ${esc(setsTxt(ex, last.sets))}</small>` : `<small class="muted">Primera vez: técnica primero. Elige un peso con el que hagas ${t.lo} y te sobren unas ${t.rir}.</small>`}
         ${sug ? `<small class="sug">✦ ${esc(sug.txt)}</small>` : ''}
         ${rows}<div class="ex-btns"><button type="button" class="link small" data-addset="${id}">+ serie</button>${st.sets[id].length > 1 ? `<button type="button" class="link small" data-rmset="${id}">− serie</button>` : ''}</div></div>`;
     }).join('') || '<p class="muted">Agrega ejercicios abajo.</p>';
     const groups = {};
-    for (const x of G.exercises) if (!st.ex.includes(x.id)) (groups[x.group] = groups[x.group] || []).push(x);
+    for (const x of G.exercises) if (!st.ex.includes(x.id) && !x.avoid) (groups[x.group] = groups[x.group] || []).push(x);
     $('#sAdd', sheet).innerHTML = Object.entries(groups).map(([g, l]) => `<div class="label">${esc(g)}</div>${l.map((x) => `<button type="button" class="chip" data-addex="${x.id}">${esc(x.name)}</button>`).join('')}`).join('');
   };
   paint();
@@ -281,7 +391,7 @@ function sessionSheet(routineId, sessionId = null) {
     if (ax) {
       const ex = exById(ax.dataset.addex); const last = lastSets(ex.id, st.date);
       st.ex.push(ex.id);
-      st.sets[ex.id] = last ? last.sets.map((s) => ({ ...s, done: false })) : ex.kind === 'cardio' ? [{ m: 20 }] : [{ w: null, r: ex.kind === 'tiempo' ? 30 : 12 }, { w: null, r: ex.kind === 'tiempo' ? 30 : 12 }, { w: null, r: ex.kind === 'tiempo' ? 30 : 12 }];
+      st.sets[ex.id] = last ? last.sets.map((s) => ({ ...s, done: false })) : freshSets(ex, target(routine, ex.id));
       paint(); return;
     }
     if (e.target.closest('#sDel') && confirm('¿Eliminar este entreno?')) {
@@ -348,7 +458,7 @@ function routineSheet(id) {
     ${r ? '<button type="button" class="btn danger" id="rDel">Eliminar rutina</button>' : ''}`);
   const paint = () => {
     const groups = {};
-    for (const x of G.exercises) (groups[x.group] = groups[x.group] || []).push(x);
+    for (const x of G.exercises) if (!x.avoid || st.ex.includes(x.id)) (groups[x.group] = groups[x.group] || []).push(x);
     $('#rEx', sheet).innerHTML = Object.entries(groups).map(([g, l]) => `<div class="label sub">${esc(g)}</div><div class="chips">${l.map((x) => {
       const pos = st.ex.indexOf(x.id);
       return `<button type="button" class="chip" data-tog="${x.id}" aria-pressed="${pos >= 0}">${pos >= 0 ? `${pos + 1}. ` : ''}${esc(x.name)}</button>`;
@@ -473,11 +583,12 @@ function bind() {
       const lb = G.sessions.filter((s) => s.routineId === b.id).map((s) => s.date).sort().pop() || '';
       return la.localeCompare(lb);
     })[0] || next;
-    sessionSheet(pick?.id || null);
+    sessionSheet(planState()?.routine?.id || pick?.id || null);
   });
   document.addEventListener('click', (e) => {
     if (e.target.closest('.sheet')) return;
     const s = e.target.closest('[data-start]'); if (s) { sessionSheet(s.dataset.start || null); return; }
+    const lt = e.target.closest('[data-late]'); if (lt) { sessionSheet(lt.dataset.late, null, lt.dataset.date); return; }
     const h = e.target.closest('[data-session]'); if (h) { sessionSheet(null, h.dataset.session); return; }
     const p = e.target.closest('[data-prog]'); if (p) { ui.prog = p.dataset.prog; render(); return; }
     const gd = e.target.closest('[data-gdays]'); if (gd) { G.goals.days = +gd.dataset.gdays; store.save(); render(); return; }
