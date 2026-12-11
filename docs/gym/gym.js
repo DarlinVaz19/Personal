@@ -8,7 +8,7 @@ const DEFAULT_EXERCISES = [
   EX('prensa', 'Prensa de piernas', 'Pierna'), EX('ext-pierna', 'Extensión de pierna', 'Pierna'),
   EX('curl-fem', 'Curl femoral sentado', 'Pierna'), EX('aductores', 'Aductores (máquina)', 'Pierna'), EX('gemelos', 'Gemelos sentado', 'Pierna'),
   EX('hip-thrust', 'Hip thrust (máquina)', 'Glúteo'), EX('abductores', 'Abductores (máquina)', 'Glúteo'), EX('patada', 'Patada de glúteo (máquina o polea)', 'Glúteo'),
-  EX('puente', 'Puente de glúteo', 'Glúteo'),
+  EX('puente', 'Puente de glúteo', 'Glúteo'), { ...EX('bulgara', 'Sentadilla búlgara (por pierna)', 'Glúteo'), tip: 'Mancuernas a los lados (nada de barra en la espalda), apóyate en algo si hace falta y baja despacio. Anota el peso de cada mancuerna y las repeticiones por pierna.' },
   EX('press-pecho', 'Press de pecho (máquina)', 'Tren superior'), EX('jalon', 'Jalón al pecho', 'Tren superior'),
   EX('remo', 'Remo sentado (con apoyo)', 'Tren superior'), EX('press-hombro', 'Press de hombro sentado (máquina)', 'Tren superior'),
   EX('laterales', 'Elevaciones laterales', 'Tren superior'), EX('biceps', 'Curl de bíceps', 'Tren superior'),
@@ -22,13 +22,13 @@ const DEFAULT_EXERCISES = [
 /* Plan "Equipo Sudor": A, B, C en rotación; desde el lunes 14, lunes, miércoles y viernes. Nivel Base. */
 const BASE = { sets: 2, lo: 10, hi: 15, rir: 3 };
 const PLAN = {
-  name: 'Equipo Sudor', level: 'Base', total: 26, firstDays: ['2026-12-10', '2026-12-11'], from: '2026-12-14', weekdays: [1, 3, 5],
+  name: 'Equipo Sudor', level: 'Base', total: 26, v2: true, firstDays: ['2026-12-10', '2026-12-11'], from: '2026-12-14', weekdays: [1, 3, 5],
   rot: ['p-a', 'p-b', 'p-c'],
 };
 const PLAN_ROUTINES = [
   { id: 'p-a', name: 'Día A · Pierna', ex: ['prensa', 'ext-pierna', 'curl-fem', 'abductores', 'aductores', 'gemelos'] },
   { id: 'p-b', name: 'Día B · Torso', ex: ['press-pecho', 'jalon', 'remo', 'press-hombro', 'biceps', 'triceps'] },
-  { id: 'p-c', name: 'Día C · Glúteo y core', ex: ['hip-thrust', 'patada', 'abductores', 'puente', 'deadbug', 'pallof', 'plancha'], cfg: { plancha: { sets: 2, lo: 20, hi: 40, rir: 3 } } },
+  { id: 'p-c', name: 'Día C · Glúteo y core', ex: ['hip-thrust', 'bulgara', 'patada', 'abductores', 'puente', 'deadbug', 'pallof', 'plancha'], cfg: { bulgara: { sets: 2, lo: 8, hi: 12, rir: 3 }, plancha: { sets: 2, lo: 20, hi: 40, rir: 3 } } },
 ];
 const WARMUP = ['5 min de bici estática o elíptica suave (que puedas hablar)', '8 gato-camello a cuatro patas, despacio', '10 puentes de glúteo sin peso', '5 por lado de perro-pájaro, lento', '10 círculos de cadera y de hombros', '1 serie de aproximación en el primer ejercicio: mitad de peso, 10 repeticiones'];
 const COOLDOWN = ['30 s rodillas al pecho, balanceo suave', '30 s por lado: glúteo en "figura 4"', '30 s por lado: isquios con toalla o banda', '30 s por lado: cuádriceps', '45 s postura del niño respirando hondo'];
@@ -58,6 +58,12 @@ G.goals = { days: 3, weight: null, kcal: null, protein: null, ...(G.goals || {})
 for (const x of DEFAULT_EXERCISES) {
   const have = G.exercises.find((y) => y.id === x.id);
   if (!have) G.exercises.push(x); else if (x.avoid) Object.assign(have, { name: x.name, avoid: true });
+}
+// v2: sentadilla búlgara en el Día C.
+if (G.plan && !G.plan.v2) {
+  const c = G.routines.find((r) => r.id === 'p-c');
+  if (c && !c.ex.includes('bulgara')) { c.ex.splice(Math.min(1, c.ex.length), 0, 'bulgara'); c.cfg = { ...(c.cfg || {}), bulgara: { sets: 2, lo: 8, hi: 12, rir: 3 } }; }
+  G.plan.v2 = true; store.save();
 }
 if (!G.plan) {
   G.plan = PLAN;
@@ -368,6 +374,7 @@ function sessionSheet(routineId, sessionId = null, onDate = null) {
       return `<div class="ex-card"><div class="ex-top"><b>${esc(ex.name)}</b><button type="button" class="x" data-rmex="${id}" aria-label="Quitar">×</button></div>
         ${ex.kind !== 'cardio' ? `<small class="goal">Meta: ${t.sets} series × ${t.lo}–${t.hi}${ex.kind === 'tiempo' ? ' s' : ''} · te sobran ${t.rir}</small>` : ''}
         ${ex.avoid ? '<small class="warn">Fuera de tu plan: cuida la espalda.</small>' : ''}
+        ${ex.tip ? `<small class="muted">${esc(ex.tip)}</small>` : ''}
         ${last ? `<small class="muted">La vez pasada (${esc(dayLbl(last.date))}): ${esc(setsTxt(ex, last.sets))}</small>` : `<small class="muted">Primera vez: técnica primero. Elige un peso con el que hagas ${t.lo} y te sobren unas ${t.rir}.</small>`}
         ${sug ? `<small class="sug">✦ ${esc(sug.txt)}</small>` : ''}
         ${rows}<div class="ex-btns"><button type="button" class="link small" data-addset="${id}">+ serie</button>${st.sets[id].length > 1 ? `<button type="button" class="link small" data-rmset="${id}">− serie</button>` : ''}</div></div>`;
